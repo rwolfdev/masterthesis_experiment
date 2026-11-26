@@ -13,6 +13,8 @@ Dieses Dokument legt die konkrete Struktur der Lösung fest (Task T-1-1). Es wir
 | R-2 | Mindestruhezeit und maximale Tagesarbeitszeit werden beim Start aus der Konfiguration gelesen. Eine Änderung wirkt nach einem Neustart. Beim Start werden alle freigegebenen Pläne neu geprüft und verlieren bei Verstößen den Freigabestatus. |
 | R-3 | Zielplattform ist .NET 10 (LTS) mit EF Core 10. |
 | R-4 | Die Oberfläche wird mit Integrationstests über `WebApplicationFactory` getestet. Das Paket `Microsoft.AspNetCore.Mvc.Testing` wird dafür benötigt; die Paketfreigabe erfolgt mit T-1-2 (siehe Abschnitt 10). |
+| R-5 | Alle Entitäten haben eine `Id` vom Typ `Guid`. Die Id wird in der Domäne beim Anlegen erzeugt (Factory-Methode), unabhängig von der Datenbank. Der Rufdienst-Seed verwendet einen festen `Guid`. |
+| R-6 | Zur Eindeutigkeit von Namen (A-7, AN-3) legt die Domäne den Namensvergleich (getrimmt, ohne Unterscheidung von Groß- und Kleinschreibung) und den Fehlercode fest. Die Prüfung gegen den Bestand erfolgt im Application-Service (Abschnitt 5). |
 
 ---
 
@@ -61,7 +63,7 @@ Directory.Build.props            (bestehend, unverändert)
 .editorconfig, CodeMetricsConfig.txt (bestehend, unverändert)
 src/
   DutyRoster.Domain/
-    Common/            Result, Error
+    Common/            Result, DomainError
     Qualifications/    Qualification
     Employees/         Employee
     ShiftTypes/        ShiftType, ShiftKind
