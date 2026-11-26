@@ -48,8 +48,9 @@
                         </th>
                         @foreach (var cell in row.Cells)
                         {
-                            var cellModel = new CellModel(schedule.Week, cell.Date, row.ShiftTypeId, cell.Assignments, schedule.Employees, schedule.Violations);
-                            <td class="min-w-32 align-top @(cellModel.HasViolation ? "bg-error/10" : null)" data-shift="@row.ShiftTypeId" data-date="@DateTexts.FormatIsoDate(cell.Date)">
+                            var cellModel = new CellModel(schedule.Week, cell.Date, row.ShiftTypeId, cell.Assignments, schedule.Employees, schedule.Violations, cell.Shortfall);
+                            @* Violations are errors, understaffing is a warning (US-14 AK 4); the classes stay here for the Tailwind build. *@
+                            <td class="min-w-32 align-top @(cellModel.HasViolation ? "bg-error/10" : cellModel.Shortfall is not null ? "bg-warning/10" : null)" data-shift="@row.ShiftTypeId" data-date="@DateTexts.FormatIsoDate(cell.Date)">
                                 <partial name="_CellContent" model="cellModel" />
                             </td>
                         }

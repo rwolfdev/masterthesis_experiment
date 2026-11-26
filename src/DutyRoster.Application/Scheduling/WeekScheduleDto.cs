@@ -5,7 +5,7 @@ using DutyRoster.Domain.Scheduling;
 namespace DutyRoster.Application.Scheduling;
 
 /// <summary>
-/// Everything the week view shows for one ISO week (US-5 to US-8).
+/// Everything the week view shows for one ISO week (US-5 to US-8, US-14).
 /// </summary>
 /// <param name="Week">The shown week.</param>
 /// <param name="Days">The seven days from Monday to Sunday.</param>
@@ -71,7 +71,15 @@ public sealed record ShiftRowDto(
 /// </summary>
 /// <param name="Date">The day the shifts begin on.</param>
 /// <param name="Assignments">The assignments of the cell, sorted by employee name.</param>
-public sealed record ShiftCellDto(DateOnly Date, IReadOnlyList<AssignmentDto> Assignments);
+/// <param name="Shortfall">The understaffing of the cell, or <see langword="null"/> if enough persons are assigned (US-14, K-11).</param>
+public sealed record ShiftCellDto(DateOnly Date, IReadOnlyList<AssignmentDto> Assignments, ShortfallDto? Shortfall);
+
+/// <summary>
+/// Understaffing of a cell: fewer persons are assigned than required. It is not a violation (US-14 AK 4).
+/// </summary>
+/// <param name="Actual">The number of distinct persons assigned.</param>
+/// <param name="Required">The number of persons required.</param>
+public sealed record ShortfallDto(int Actual, int Required);
 
 /// <summary>
 /// The on-call duty of one day. Zero or several assignments are possible; the rule check reports them (A-10).

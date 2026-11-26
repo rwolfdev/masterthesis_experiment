@@ -56,7 +56,7 @@ public sealed class WeekScheduleService(
             .Where(shiftType => !shiftType.IsOnCall)
             .OrderBy(shiftType => shiftType.Start)
             .ThenBy(shiftType => shiftType.Name, StringComparer.InvariantCultureIgnoreCase)
-            .Select(shiftType => ToRow(shiftType, week, weekAssignments, employeeNames))
+            .Select(shiftType => ToRow(shiftType, week, weekAssignments, employeeNames, checkResult.Shortfalls))
             .ToList();
         var onCallDays = week.Days
             .Select(day => new OnCallDayDto(
@@ -162,14 +162,19 @@ public sealed class WeekScheduleService(
         ShiftType shiftType,
         IsoWeek week,
         IReadOnlyList<Assignment> weekAssignments,
-        Dictionary<Guid, string> employeeNames)
+        Dictionary<Guid, string> employeeNames,
+        IReadOnlyList<StaffingShortfall> shortfalls)
     {
         var cells = week.Days
             .Select(day => new ShiftCellDto(
                 day,
                 ToAssignmentDtos(
                     weekAssignments.Where(assignment => assignment.ShiftTypeId == shiftType.Id && assignment.Date == day),
-                    employeeNames)))
+                    employeeNames),
+                shortfalls
+                    .Where(shortfall => shortfall.ShiftTypeId == shiftType.Id && shortfall.Date == day)
+                    .Select(shortfall => new ShortfallDto(shortfall.Actual, shortfall.Required))
+                    .SingleOrDefault()))
             .ToList();
 
         return new ShiftRowDto(

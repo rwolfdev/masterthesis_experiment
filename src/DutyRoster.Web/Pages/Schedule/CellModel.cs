@@ -14,13 +14,15 @@ namespace DutyRoster.Web.Pages.Schedule;
 /// <param name="Assignments">The assignments of the cell.</param>
 /// <param name="Employees">The employees that can be selected.</param>
 /// <param name="Violations">The violations of the shown week (US-8).</param>
+/// <param name="Shortfall">The understaffing of a work shift cell, or <see langword="null"/> (US-14).</param>
 public sealed record CellModel(
     IsoWeek Week,
     DateOnly Date,
     Guid? ShiftTypeId,
     IReadOnlyList<AssignmentDto> Assignments,
     IReadOnlyList<EmployeeOptionDto> Employees,
-    IReadOnlyList<ViolationDto> Violations)
+    IReadOnlyList<ViolationDto> Violations,
+    ShortfallDto? Shortfall = null)
 {
     /// <summary>
     /// Gets the page handler that adds an assignment to this cell.
