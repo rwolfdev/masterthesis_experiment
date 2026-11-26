@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using DutyRoster.Domain.Rules;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DutyRoster.Web.Tests.Pages.Schedule;
 
@@ -13,6 +14,7 @@ public sealed partial class ViolationDisplayTests : IDisposable
 
     private readonly TestApplication _application = new(services =>
     {
+        services.RemoveAll<IScheduleRule>();
         services.AddSingleton<IScheduleRule>(new TestRule(context => context.WorkShifts.Select(shift =>
             new Violation(RuleKind.DoubleBooking, shift.Date, [shift.EmployeeId], [shift.AssignmentId]))));
         services.AddSingleton<IScheduleRule>(new TestRule(context =>
@@ -96,7 +98,7 @@ public sealed partial class ViolationDisplayTests : IDisposable
     [Fact]
     public async Task GetWeek_NoViolations_ShowsNoViolationMarks()
     {
-        using var application = new TestApplication();
+        using var application = new TestApplication(services => services.RemoveAll<IScheduleRule>());
         using var client = application.CreateClient();
         var shiftTypeId = await WeekPageTests.CreateShiftTypeAsync(client, "Frühdienst", "06:00", "14:00");
         var employeeId = await WeekPageTests.CreateEmployeeAsync(client, "Anna Berger");

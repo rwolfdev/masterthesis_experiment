@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using DutyRoster.Domain.Rules;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -6,7 +7,7 @@ namespace DutyRoster.Web.Tests.Pages.Schedule;
 /// <summary>
 /// Tests that the registered rules take effect in the week view of the running application.
 /// </summary>
-public sealed class RuleIntegrationTests : IDisposable
+public sealed partial class RuleIntegrationTests : IDisposable
 {
     private const string Week48 = "/Schedule/2026/48";
 
@@ -84,7 +85,72 @@ public sealed class RuleIntegrationTests : IDisposable
         Assert.Contains("<td>So 29.11.</td>", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task GetWeek_NoOnCall_ShowsOnCallGapWithoutPersonForEachDay()
+    {
+        using var client = _application.CreateClient();
+
+        var html = await TestApplication.GetHtmlAsync(client, Week48);
+
+        Assert.Contains("Regelverstöße in dieser Woche: 7", html, StringComparison.Ordinal);
+        foreach (var day in Enumerable.Range(23, 7))
+        {
+            Assert.Contains("⚠ Rufdienstlücke", OnCallCell(html, $"2026-11-{day}"), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task GetWeek_TwoEmployeesOnCallSameDay_ShowsViolationNamingBoth()
+    {
+        using var client = _application.CreateClient();
+        var annaId = await WeekPageTests.CreateEmployeeAsync(client, "Anna Berger");
+        var paulId = await WeekPageTests.CreateEmployeeAsync(client, "Paul Otto");
+        (await AssignOnCallAsync(client, annaId, "2026-11-25")).Dispose();
+        (await AssignOnCallAsync(client, paulId, "2026-11-25")).Dispose();
+
+        var html = await TestApplication.GetHtmlAsync(client, Week48);
+
+        Assert.Contains("<td>Anna Berger, Paul Otto</td>", html, StringComparison.Ordinal);
+        Assert.Contains("data-violation=\"OnCallCoverage\"", OnCallCell(html, "2026-11-25"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetWeek_ExactlyOneOnCallEachDay_ShowsNoViolations()
+    {
+        using var client = _application.CreateClient();
+        var annaId = await WeekPageTests.CreateEmployeeAsync(client, "Anna Berger");
+        foreach (var day in Enumerable.Range(23, 7))
+        {
+            (await AssignOnCallAsync(client, annaId, $"2026-11-{day}")).Dispose();
+        }
+
+        var html = await TestApplication.GetHtmlAsync(client, Week48);
+
+        Assert.Contains("Keine Regelverstöße in dieser Woche.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rufdienstlücke", html, StringComparison.Ordinal);
+    }
+
     public void Dispose() => _application.Dispose();
+
+    private static async Task<HttpResponseMessage> AssignOnCallAsync(HttpClient client, string employeeId, string date)
+    {
+        var page = await client.GetStringAsync(new Uri(Week48, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["employeeId"] = employeeId,
+            ["date"] = date,
+            ["__RequestVerificationToken"] = AntiforgeryTokenPattern().Match(page).Groups["token"].Value,
+        });
+        return await client.PostAsync(
+            new Uri($"{Week48}?handler=AssignOnCall", UriKind.Relative), content, TestContext.Current.CancellationToken);
+    }
+
+    private static string OnCallCell(string html, string date)
+    {
+        var start = html.IndexOf($"data-oncall-date=\"{date}\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, $"No on-call cell on {date}.");
+        return html[start..html.IndexOf("</td>", start, StringComparison.Ordinal)];
+    }
 
     /// <summary>
     /// Assigns a late shift ending at 22:00 and an early shift beginning at 08:00 on the next day (10 h rest).
@@ -98,4 +164,7 @@ public sealed class RuleIntegrationTests : IDisposable
         (await WeekPageTests.AssignAsync(client, Week48, employeeId, earlyId, "2026-11-26")).Dispose();
         return (lateId, earlyId);
     }
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"")]
+    private static partial Regex AntiforgeryTokenPattern();
 }

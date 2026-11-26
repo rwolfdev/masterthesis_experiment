@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddSingleton<IScheduleRule, DoubleBookingRule>();
         services.AddSingleton<IScheduleRule, MinimumRestRule>();
         services.AddSingleton<IScheduleRule, MaximumDailyWorkingTimeRule>();
+        services.AddSingleton<IScheduleRule, OnCallCoverageRule>();
         services.AddSingleton(provider => new ScheduleChecker(
             provider.GetServices<IScheduleRule>(), provider.GetRequiredService<RuleParameters>()));
         services.TryAddSingleton(TimeProvider.System);
