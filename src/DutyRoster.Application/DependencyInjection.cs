@@ -1,5 +1,6 @@
 using DutyRoster.Application.Employees;
 using DutyRoster.Application.Qualifications;
+using DutyRoster.Application.ShiftTypes;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DutyRoster.Application;
@@ -20,6 +21,7 @@ public static class DependencyInjection
 
         services.AddScoped<QualificationService>();
         services.AddScoped<EmployeeService>();
+        services.AddScoped<ShiftTypeService>();
         return services;
     }
 }

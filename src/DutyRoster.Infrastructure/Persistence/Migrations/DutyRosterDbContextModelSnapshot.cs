@@ -49,6 +49,45 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
                     b.ToTable("Qualifications", (string)null);
                 });
 
+            modelBuilder.Entity("DutyRoster.Domain.ShiftTypes.ShiftType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly?>("End")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<int?>("RequiredStaff")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly?>("Start")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ShiftTypes", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-00000000ca11"),
+                            Kind = "OnCall",
+                            Name = "Rufdienst"
+                        });
+                });
+
             modelBuilder.Entity("DutyRoster.Domain.Employees.Employee", b =>
                 {
                     b.OwnsMany("DutyRoster.Domain.Employees.EmployeeQualification", "Qualifications", b1 =>

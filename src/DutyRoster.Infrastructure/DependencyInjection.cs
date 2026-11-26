@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<DutyRosterDbContext>());
         services.AddScoped<IQualificationRepository, QualificationRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddScoped<IShiftTypeRepository, ShiftTypeRepository>();
         return services;
     }
 
