@@ -105,6 +105,31 @@ public sealed class WeekCheckServiceTests
     }
 
     [Fact]
+    public async Task CheckWeekAsync_ShiftTypeUnderstaffed_ReturnsShortfallWithActualAndRequired()
+    {
+        var early = _shiftTypes.SeedWork("Frühdienst", new TimeOnly(6, 0), new TimeOnly(14, 0), 3);
+        _assignments.Seed(EmployeeId, early.Id, Monday);
+        var service = WeekScheduleServiceFactory.CreateWeekCheck(_assignments, _shiftTypes, _absences);
+
+        var result = await service.CheckWeekAsync(Week48, Token);
+
+        Assert.Equal(7, result.Shortfalls.Count);
+        Assert.Equal(new StaffingShortfall(Monday, early.Id, 1, 3), result.Shortfalls[0]);
+        Assert.False(result.HasViolations);
+    }
+
+    [Fact]
+    public async Task CheckWeekAsync_NoOnCall_ReturnsNoShortfallForOnCall()
+    {
+        var service = WeekScheduleServiceFactory.CreateWeekCheck(_assignments, _shiftTypes, _absences, new OnCallCoverageRule());
+
+        var result = await service.CheckWeekAsync(Week48, Token);
+
+        Assert.Equal(7, result.Violations.Count);
+        Assert.Empty(result.Shortfalls);
+    }
+
+    [Fact]
     public async Task CheckWeekAsync_NullWeek_Throws()
     {
         var service = WeekScheduleServiceFactory.CreateWeekCheck(_assignments, _shiftTypes, _absences);

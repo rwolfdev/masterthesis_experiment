@@ -20,6 +20,8 @@ Dieses Dokument legt die konkrete Struktur der Lösung fest (Task T-1-1). Es wir
 | R-9 | Der Anwendungsfall „Prüfergebnis einer Woche ermitteln“ (T-8-2) ist ein eigener Service `WeekCheckService` in `Application/Scheduling`. `WeekScheduleService.GetWeekAsync` sowie später `ApprovalService` und `ApprovalRevalidator` verwenden ihn (Entscheidung vom 26.11.2026). |
 | R-10 | Regel 2 gilt wörtlich: Auch zwischen Arbeitsschichten am selben Tag und zwischen direkt aneinander anschließenden Schichten (Abstand 0 h, z. B. 06–10 und 10–14) ist ein Abstand unter der Mindestruhezeit ein Verstoß (Entscheidung vom 26.11.2026). |
 | R-11 | Bei Regel 2 wird die Ruhezeit nach jeder Arbeitsschicht bis zur nächsten, nicht überschneidenden Arbeitsschicht derselben Person gemessen (Folgeschicht), nicht zwischen allen Paaren (Entscheidung vom 26.11.2026). |
+| R-12 | Die Ist-Zahl der Unterbesetzung zählt verschiedene Personen. Ist dieselbe Person derselben Schicht am selben Tag zweimal zugewiesen, zählt sie einmal (Entscheidung vom 26.11.2026). |
+| R-13 | Der `StaffingAnalyzer` ist eine eigenständige, statische Funktion und wird nicht vom `ScheduleChecker` aufgerufen. `WeekCheckService` ruft beide auf und fasst Verstöße und Unterbesetzungen zu einem `CheckResult` zusammen (Entscheidung vom 26.11.2026). |
 
 ---
 
@@ -140,12 +142,13 @@ Die Testprojekte spiegeln die Ordnerstruktur der Produktionsprojekte.
 ### 4.4 Regelprüfung
 
 ```
-ScheduleContext ──► ScheduleChecker ──► CheckResult
- (Woche W,            │  für jede IScheduleRule      (Violations, Shortfalls,
-  ScheduledShifts     │  Evaluate(context)            HasViolations)
-  W-1..W+1,           │  + StaffingAnalyzer
-  Absences,           ▼
-  RuleParameters)   Filter: nur Verstöße mit Bezug zu W (A-4)
+ScheduleContext ──► ScheduleChecker ──► Violations ─┐
+ (Woche W,            │  für jede IScheduleRule        │
+  ScheduledShifts     │  Evaluate(context)             ├─► CheckResult (WeekCheckService)
+  W-1..W+1,           ▼                                │   (Violations, Shortfalls, HasViolations)
+  Absences,         Filter: nur Verstöße mit Bezug     │
+  RuleParameters)   zu W (A-4)                         │
+Schichttypen, ScheduledShifts ──► StaffingAnalyzer ──► Shortfalls ─┘
 ```
 
 - `ScheduledShift` ist eine aufgelöste Zuweisung: Zuweisung, Schichtart, Datum und bei Arbeitsschichten der tatsächliche `TimePeriod` inklusive Mitternachtsübergang.
@@ -157,7 +160,7 @@ ScheduleContext ──► ScheduleChecker ──► CheckResult
   - `OnCallCoverageRule` (Regel 5): kein Rufdienst oder mehr als ein Rufdienst je Tag der Woche W (A-10). Ohne Person, wenn niemand eingeteilt ist (A-8).
 - Die Regeln 1–3 berücksichtigen nur Arbeitsschichten (A-3).
 - `Violation`: `Rule` (`RuleKind`), `Date`, `EmployeeIds` (leer bei Rufdienstlücke), `AssignmentIds` (für die Markierung im Plan).
-- `StaffingAnalyzer` ermittelt `StaffingShortfall` (`Date`, `ShiftTypeId`, `Actual`, `Required`) für jeden Tag von W und jeden Arbeitsschichttyp (US-14, K-5). Rufdienst und Überbesetzung werden nicht gemeldet (K-7, K-11). Unterbesetzungen sind keine Verstöße und zählen nicht für die Freigabe.
+- `StaffingAnalyzer` (statisch, R-13) ermittelt `StaffingShortfall` (`Date`, `ShiftTypeId`, `Actual`, `Required`) für jeden Tag von W und jeden Arbeitsschichttyp (US-14, K-5). `Actual` zählt verschiedene Personen (R-12). Rufdienst und Überbesetzung werden nicht gemeldet (K-7, K-11). Unterbesetzungen sind keine Verstöße und zählen nicht für die Freigabe.
 - **Bezug zur Woche (A-4):** Ein Verstoß gehört zu W, wenn sein Tag in W liegt oder mindestens eine beteiligte Zuweisung in W liegt. Dafür lädt die Anwendungsschicht die Zuweisungen von W-1 bis W+1 (K-6).
 - `ScheduleChecker` ist eine reine Funktion ohne Zustand und ohne I/O. Er bekommt die Regeln und `RuleParameters` im Konstruktor.
 
@@ -168,7 +171,7 @@ ScheduleContext ──► ScheduleChecker ──► CheckResult
 - **Services je Fachbereich** (siehe Abschnitt 3) mit asynchronen Methoden, z. B. `QualificationService.CreateAsync(name)`. Es gibt keinen Mediator; ein zusätzliches Paket wäre dafür nicht gerechtfertigt.
 - **Ergebnisse:** Erwartbare Fehler (Validierung, Eindeutigkeit, Freigabe nicht möglich) werden als `Result`/`Result<T>` mit sprachneutralem Fehlercode zurückgegeben, z. B. `Qualification.NameRequired` oder `ShiftType.NameNotUnique`. Ausnahmen gibt es nur für Programmierfehler und Infrastrukturfehler, und zwar spezifische Ausnahmetypen (Code-Richtlinien 3).
 - **Eindeutigkeit von Namen** (A-7) wird im Service gegen das Repository geprüft. Ein eindeutiger Index in der Datenbank sichert zusätzlich ab.
-- **Prüfergebnis einer Woche:** `WeekCheckService.CheckWeekAsync(IsoWeek)` lädt die Zuweisungen von W-1 bis W+1, alle Schichttypen und die Abwesenheiten in diesem Zeitraum, löst die Zuweisungen zu `ScheduledShift` auf und ruft den `ScheduleChecker` auf. Der `ScheduleChecker` wird in `AddApplication` als Singleton registriert und erhält alle registrierten `IScheduleRule`-Implementierungen sowie `RuleParameters`.
+- **Prüfergebnis einer Woche:** `WeekCheckService.CheckWeekAsync(IsoWeek)` lädt die Zuweisungen von W-1 bis W+1, alle Schichttypen und die Abwesenheiten in diesem Zeitraum, löst die Zuweisungen zu `ScheduledShift` auf, ruft den `ScheduleChecker` und den `StaffingAnalyzer` auf und fasst beide Ergebnisse zu einem `CheckResult` zusammen (R-13). Der `ScheduleChecker` wird in `AddApplication` als Singleton registriert und erhält alle registrierten `IScheduleRule`-Implementierungen sowie `RuleParameters`.
 - **Lesemodelle:** `WeekScheduleService.GetWeekAsync(IsoWeek)` liefert ein `WeekScheduleDto` mit Tagen, Schichttypen, Zuweisungen (mit Namen), Rufdienst je Tag, Abwesenheiten je Tag, Verstößen, Unterbesetzungen und Freigabestatus. Die Wochenansicht braucht damit genau einen Aufruf.
 - **Neubewertung der Freigaben (K-9, A-4, A-9, R-1, R-2):** `ApprovalRevalidator.RevalidateApprovedPlansAsync()` prüft alle freigegebenen Pläne neu und nimmt die Freigabe bei Verstößen zurück. Folgende Stellen rufen die Methode auf:
   - jeder ändernde Anwendungsfall (Zuweisung, Entfernen, Rufdienst, Schichttyp ändern, Abwesenheit anlegen/ändern/löschen) vor dem Speichern, in derselben Transaktion (`IUnitOfWork.SaveChangesAsync`);
