@@ -130,6 +130,26 @@ public sealed partial class RuleIntegrationTests : IDisposable
         Assert.DoesNotContain("Rufdienstlücke", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task GetWeek_AbsenceCreatedAfterAssignment_ShowsAssignmentDuringAbsence()
+    {
+        using var client = _application.CreateClient();
+        var earlyId = await WeekPageTests.CreateShiftTypeAsync(client, "Frühdienst", "06:00", "14:00");
+        var employeeId = await WeekPageTests.CreateEmployeeAsync(client, "Anna Berger");
+        (await WeekPageTests.AssignAsync(client, Week48, employeeId, earlyId, "2026-11-25")).Dispose();
+
+        (await TestApplication.PostFormAsync(client, $"/Employees/{employeeId}/Absences/Create", new Dictionary<string, string>
+        {
+            ["From"] = "2026-11-24",
+            ["To"] = "2026-11-25",
+            ["Kind"] = "Sickness",
+        })).Dispose();
+
+        var html = await TestApplication.GetHtmlAsync(client, Week48);
+        Assert.Contains("⚠ Einsatz während Abwesenheit", WeekPageTests.Cell(html, earlyId, "2026-11-25"), StringComparison.Ordinal);
+        Assert.Contains("<td>Einsatz während Abwesenheit</td>", html, StringComparison.Ordinal);
+    }
+
     public void Dispose() => _application.Dispose();
 
     private static async Task<HttpResponseMessage> AssignOnCallAsync(HttpClient client, string employeeId, string date)
