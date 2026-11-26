@@ -91,6 +91,7 @@ src/
     Styles/            Tailwind-Eingabedatei
     wwwroot/           erzeugtes CSS, AlpineJS
     Program.cs, appsettings.json
+    SchedulingConfiguration.cs  (liest und validiert den Abschnitt Scheduling, siehe Abschnitt 8)
 tests/
   DutyRoster.Domain.Tests/
   DutyRoster.Application.Tests/

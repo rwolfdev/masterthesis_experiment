@@ -1,5 +1,6 @@
 using DutyRoster.Infrastructure;
 using DutyRoster.Infrastructure.Persistence;
+using DutyRoster.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("The connection string 'ConnectionStrings:DutyRoster' is not configured.");
 }
 
+builder.Services.AddSingleton(SchedulingConfiguration.ReadRuleParameters(builder.Configuration));
 builder.Services.AddRazorPages();
 builder.Services.AddInfrastructure(
     SqliteConnectionStrings.ResolveDatabaseFile(connectionString, builder.Environment.ContentRootPath));
