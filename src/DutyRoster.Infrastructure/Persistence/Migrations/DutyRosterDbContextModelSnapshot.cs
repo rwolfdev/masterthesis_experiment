@@ -49,6 +49,31 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
                     b.ToTable("Qualifications", (string)null);
                 });
 
+            modelBuilder.Entity("DutyRoster.Domain.Scheduling.Assignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ShiftTypeId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("ShiftTypeId");
+
+                    b.ToTable("Assignments", (string)null);
+                });
+
             modelBuilder.Entity("DutyRoster.Domain.ShiftTypes.ShiftType", b =>
                 {
                     b.Property<Guid>("Id")
@@ -115,6 +140,21 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Qualifications");
+                });
+
+            modelBuilder.Entity("DutyRoster.Domain.Scheduling.Assignment", b =>
+                {
+                    b.HasOne("DutyRoster.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DutyRoster.Domain.ShiftTypes.ShiftType", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

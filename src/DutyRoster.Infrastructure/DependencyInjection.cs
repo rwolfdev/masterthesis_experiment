@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IQualificationRepository, QualificationRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<IShiftTypeRepository, ShiftTypeRepository>();
+        services.AddScoped<IAssignmentRepository, AssignmentRepository>();
         return services;
     }
 

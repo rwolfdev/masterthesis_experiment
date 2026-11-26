@@ -1,0 +1,144 @@
+using DutyRoster.Application.Abstractions;
+using DutyRoster.Domain.Common;
+using DutyRoster.Domain.Employees;
+using DutyRoster.Domain.Scheduling;
+using DutyRoster.Domain.ShiftTypes;
+
+namespace DutyRoster.Application.Scheduling;
+
+/// <summary>
+/// The use cases of the week view: load a week, assign a work shift and remove an assignment (US-5).
+/// Rule violations never prevent an assignment (product spec 3.4).
+/// </summary>
+/// <param name="assignments">The assignment repository.</param>
+/// <param name="employees">The employee repository.</param>
+/// <param name="shiftTypes">The shift type repository.</param>
+/// <param name="unitOfWork">The unit of work that persists the changes.</param>
+/// <param name="timeProvider">The clock used to determine the current week.</param>
+public sealed class WeekScheduleService(
+    IAssignmentRepository assignments,
+    IEmployeeRepository employees,
+    IShiftTypeRepository shiftTypes,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    /// <summary>
+    /// Gets the week that contains today's local date.
+    /// </summary>
+    /// <returns>The current week.</returns>
+    public IsoWeek GetCurrentWeek() => IsoWeek.FromDate(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
+
+    /// <summary>
+    /// Loads everything the week view shows for a week. A week needs no prior creation (A-6).
+    /// </summary>
+    /// <param name="week">The week.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The week schedule.</returns>
+    public async Task<WeekScheduleDto> GetWeekAsync(IsoWeek week, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(week);
+
+        var weekAssignments = await assignments.GetByDateRangeAsync(week.Monday, week.Sunday, cancellationToken).ConfigureAwait(false);
+        var allEmployees = await employees.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        var allShiftTypes = await shiftTypes.GetAllAsync(cancellationToken).ConfigureAwait(false);
+
+        var employeeNames = allEmployees.ToDictionary(employee => employee.Id, employee => employee.Name);
+        var rows = allShiftTypes
+            .Where(shiftType => !shiftType.IsOnCall)
+            .OrderBy(shiftType => shiftType.Start)
+            .ThenBy(shiftType => shiftType.Name, StringComparer.InvariantCultureIgnoreCase)
+            .Select(shiftType => ToRow(shiftType, week, weekAssignments, employeeNames))
+            .ToList();
+        var options = allEmployees
+            .OrderBy(employee => employee.Name, StringComparer.InvariantCultureIgnoreCase)
+            .Select(employee => new EmployeeOptionDto(employee.Id, employee.Name))
+            .ToList();
+
+        return new WeekScheduleDto(week, week.Days, rows, options);
+    }
+
+    /// <summary>
+    /// Assigns an employee to a work shift on a day. Multiple or rule-violating assignments are allowed.
+    /// </summary>
+    /// <param name="employeeId">The id of the employee.</param>
+    /// <param name="shiftTypeId">The id of the work shift type.</param>
+    /// <param name="date">The day the shift begins on.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>
+    /// The id of the new assignment, or <see cref="EmployeeErrors.NotFound"/>, <see cref="ShiftTypeErrors.NotFound"/>
+    /// or <see cref="AssignmentErrors.WorkShiftRequired"/>; then nothing is stored.
+    /// </returns>
+    public async Task<Result<Guid>> AssignAsync(
+        Guid employeeId,
+        Guid shiftTypeId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        if (await employees.GetByIdAsync(employeeId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return Result.Failure<Guid>(EmployeeErrors.NotFound);
+        }
+
+        var shiftType = await shiftTypes.GetByIdAsync(shiftTypeId, cancellationToken).ConfigureAwait(false);
+        if (shiftType is null)
+        {
+            return Result.Failure<Guid>(ShiftTypeErrors.NotFound);
+        }
+
+        if (shiftType.IsOnCall)
+        {
+            return Result.Failure<Guid>(AssignmentErrors.WorkShiftRequired);
+        }
+
+        var assignment = Assignment.Create(employeeId, shiftTypeId, date);
+        assignments.Add(assignment);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return Result.Success(assignment.Id);
+    }
+
+    /// <summary>
+    /// Removes an assignment.
+    /// </summary>
+    /// <param name="assignmentId">The id of the assignment.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>Success, or <see cref="AssignmentErrors.NotFound"/>.</returns>
+    public async Task<Result> RemoveAsync(Guid assignmentId, CancellationToken cancellationToken = default)
+    {
+        var assignment = await assignments.GetByIdAsync(assignmentId, cancellationToken).ConfigureAwait(false);
+        if (assignment is null)
+        {
+            return Result.Failure(AssignmentErrors.NotFound);
+        }
+
+        assignments.Remove(assignment);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    private static ShiftRowDto ToRow(
+        ShiftType shiftType,
+        IsoWeek week,
+        IReadOnlyList<Assignment> weekAssignments,
+        Dictionary<Guid, string> employeeNames)
+    {
+        var cells = week.Days
+            .Select(day => new ShiftCellDto(
+                day,
+                weekAssignments
+                    .Where(assignment => assignment.ShiftTypeId == shiftType.Id && assignment.Date == day)
+                    .Select(assignment => new AssignmentDto(
+                        assignment.Id, assignment.EmployeeId, employeeNames.GetValueOrDefault(assignment.EmployeeId, string.Empty)))
+                    .OrderBy(assignment => assignment.EmployeeName, StringComparer.InvariantCultureIgnoreCase)
+                    .ToList()))
+            .ToList();
+
+        return new ShiftRowDto(
+            shiftType.Id,
+            shiftType.Name,
+            shiftType.Start!.Value,
+            shiftType.End!.Value,
+            shiftType.CrossesMidnight,
+            shiftType.RequiredStaff!.Value,
+            cells);
+    }
+}
