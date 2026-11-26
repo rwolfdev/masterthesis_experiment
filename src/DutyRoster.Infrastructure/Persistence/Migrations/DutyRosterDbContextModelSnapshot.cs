@@ -17,6 +17,31 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("DutyRoster.Domain.Absences.Absence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("To")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId", "From", "To");
+
+                    b.ToTable("Absences", (string)null);
+                });
+
             modelBuilder.Entity("DutyRoster.Domain.Employees.Employee", b =>
                 {
                     b.Property<Guid>("Id")
@@ -111,6 +136,15 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
                             Kind = "OnCall",
                             Name = "Rufdienst"
                         });
+                });
+
+            modelBuilder.Entity("DutyRoster.Domain.Absences.Absence", b =>
+                {
+                    b.HasOne("DutyRoster.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DutyRoster.Domain.Employees.Employee", b =>

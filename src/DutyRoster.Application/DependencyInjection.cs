@@ -1,3 +1,4 @@
+using DutyRoster.Application.Absences;
 using DutyRoster.Application.Employees;
 using DutyRoster.Application.Qualifications;
 using DutyRoster.Application.Scheduling;
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<EmployeeService>();
         services.AddScoped<ShiftTypeService>();
         services.AddScoped<WeekScheduleService>();
+        services.AddScoped<AbsenceService>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }
