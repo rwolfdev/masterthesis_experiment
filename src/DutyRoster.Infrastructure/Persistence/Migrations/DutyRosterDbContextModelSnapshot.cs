@@ -99,6 +99,30 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
                     b.ToTable("Assignments", (string)null);
                 });
 
+            modelBuilder.Entity("DutyRoster.Domain.Scheduling.WeekPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("_number")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Number");
+
+                    b.Property<int>("_year")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Year");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("_year", "_number")
+                        .IsUnique();
+
+                    b.ToTable("WeekPlans", (string)null);
+                });
+
             modelBuilder.Entity("DutyRoster.Domain.ShiftTypes.ShiftType", b =>
                 {
                     b.Property<Guid>("Id")
