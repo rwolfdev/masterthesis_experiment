@@ -66,7 +66,7 @@ src/
   DutyRoster.Domain/
     Common/            Result, DomainError
     Qualifications/    Qualification
-    Employees/         Employee
+    Employees/         Employee, EmployeeQualification
     ShiftTypes/        ShiftType, ShiftKind
     Absences/          Absence, AbsenceKind
     Scheduling/        Assignment, WeekPlan, IsoWeek, TimePeriod
@@ -113,7 +113,7 @@ Die Testprojekte spiegeln die Ordnerstruktur der Produktionsprojekte.
 | Typ | Eigenschaften | Invarianten / Verhalten |
 |---|---|---|
 | `Qualification` | `Id`, `Name` | Name Pflicht (getrimmt). `Rename`. Kein Löschen (K-10). |
-| `Employee` | `Id`, `Name`, `QualificationIds` | Name Pflicht. `Rename`, `SetQualifications`. Kein Löschen (K-10). Keine Qualifikationsprüfung bei Zuweisungen (K-4). |
+| `Employee` | `Id`, `Name`, `QualificationIds` | Name Pflicht. `Rename`, `SetQualifications` (doppelte Ids werden ignoriert). Kein Löschen (K-10). Keine Qualifikationsprüfung bei Zuweisungen (K-4). Die Zuordnung wird intern als Wertobjekt `EmployeeQualification` (`QualificationId`) gehalten, damit sie ohne Navigationseigenschaft in der Tabelle `EmployeeQualifications` gespeichert werden kann. |
 | `ShiftType` | `Id`, `Name`, `Kind` (`Work`/`OnCall`), `Start`, `End` (`TimeOnly?`), `RequiredStaff` (`int?`) | Für `Work`: Start und End Pflicht und verschieden, `RequiredStaff ≥ 1` (A-7). `CrossesMidnight` (End ≤ Start, K-2), `Duration`, `GetPeriod(DateOnly)` → `TimePeriod`. Für `OnCall`: keine Uhrzeiten, kein Bedarf, ganztägig. Kein Löschen. |
 | `Absence` | `Id`, `EmployeeId`, `From`, `To` (`DateOnly`), `Kind` (`Vacation`, `Sickness`, `Other`) | `To ≥ From` (A-7). `Covers(DateOnly)` schließt beide Grenzen ein (US-13 AK 5). Ändern und Löschen erlaubt (K-8). |
 | `Assignment` | `Id`, `EmployeeId`, `ShiftTypeId`, `Date` (`DateOnly`) | `Date` ist der Kalendertag des Schichtbeginns (K-2). Mehrfache und regelwidrige Zuweisungen werden nicht verhindert (Vorgabe 3.4, A-10). |
