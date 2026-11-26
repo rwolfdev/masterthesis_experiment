@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<WeekScheduleService>();
         services.AddScoped<AbsenceService>();
         services.AddScoped<WeekCheckService>();
+        services.AddSingleton<IScheduleRule, DoubleBookingRule>();
         services.AddSingleton(provider => new ScheduleChecker(
             provider.GetServices<IScheduleRule>(), provider.GetRequiredService<RuleParameters>()));
         services.TryAddSingleton(TimeProvider.System);

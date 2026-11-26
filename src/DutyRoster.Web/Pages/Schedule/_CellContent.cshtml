@@ -9,9 +9,9 @@
     @foreach (var assignment in Model.Assignments)
     {
         var rules = Model.RulesOf(assignment.Id);
-        <li class="flex items-center justify-between gap-1">
+        <li class="flex items-center justify-between gap-1 @(rules.Count > 0 ? "font-semibold text-error" : null)">
             <span class="flex flex-col">
-                <span class="@(rules.Count > 0 ? "font-semibold text-error" : null)">@assignment.EmployeeName</span>
+                <span>@assignment.EmployeeName</span>
                 @foreach (var rule in rules)
                 {
                     <span class="badge badge-error badge-xs" data-violation="@rule">⚠ @RuleTexts.For(rule)</span>
