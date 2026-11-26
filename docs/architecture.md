@@ -16,6 +16,7 @@ Dieses Dokument legt die konkrete Struktur der Lösung fest (Task T-1-1). Es wir
 | R-5 | Alle Entitäten haben eine `Id` vom Typ `Guid`. Die Id wird in der Domäne beim Anlegen erzeugt (Factory-Methode), unabhängig von der Datenbank. Der Rufdienst-Seed verwendet einen festen `Guid`. |
 | R-6 | Zur Eindeutigkeit von Namen (A-7, AN-3) legt die Domäne den Namensvergleich (getrimmt, ohne Unterscheidung von Groß- und Kleinschreibung) und den Fehlercode fest. Die Prüfung gegen den Bestand erfolgt im Application-Service (Abschnitt 5). |
 | R-7 | Listen nach Namen (z. B. Qualifikationen) werden im Application-Service nach Namen sortiert: ohne Unterscheidung von Groß- und Kleinschreibung und linguistisch, unabhängig von der Serverkultur (`StringComparer.InvariantCultureIgnoreCase`), sodass Umlaute beim Grundbuchstaben stehen. |
+| R-8 | Das „Domänenmodell Wochenplan“ in T-5-1 umfasst das Wertobjekt `IsoWeek` und die Entität `Assignment`. Die Entität `WeekPlan` mit Freigabestatus und ihre Tabelle entstehen vollständig mit T-15-1 (Entscheidung vom 26.11.2026). |
 
 ---
 
