@@ -1,4 +1,5 @@
 using DutyRoster.Application;
+using DutyRoster.Application.Approval;
 using DutyRoster.Infrastructure;
 using DutyRoster.Infrastructure.Persistence;
 using DutyRoster.Web;
@@ -20,6 +21,12 @@ builder.Services.AddInfrastructure(
 var app = builder.Build();
 
 await app.Services.ApplyMigrationsAsync();
+
+// Changed rule parameters take effect after a restart; approved plans with violations lose their approval (R-2).
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<ApprovalRevalidator>().SaveChangesAndRevalidateAsync();
+}
 
 if (!app.Environment.IsDevelopment())
 {

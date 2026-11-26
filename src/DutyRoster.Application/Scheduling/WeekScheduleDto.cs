@@ -5,7 +5,7 @@ using DutyRoster.Domain.Scheduling;
 namespace DutyRoster.Application.Scheduling;
 
 /// <summary>
-/// Everything the week view shows for one ISO week (US-5 to US-8, US-14).
+/// Everything the week view shows for one ISO week (US-5 to US-8, US-14, US-15).
 /// </summary>
 /// <param name="Week">The shown week.</param>
 /// <param name="Days">The seven days from Monday to Sunday.</param>
@@ -14,6 +14,7 @@ namespace DutyRoster.Application.Scheduling;
 /// <param name="AbsenceDays">The absent employees of each day from Monday to Sunday (US-7 AK 5).</param>
 /// <param name="Employees">The employees that can be assigned, sorted by name.</param>
 /// <param name="Violations">The rule violations related to the week, sorted by day and rule (US-8).</param>
+/// <param name="IsApproved">Whether the plan of the week is approved (US-15).</param>
 public sealed record WeekScheduleDto(
     IsoWeek Week,
     IReadOnlyList<DateOnly> Days,
@@ -21,7 +22,8 @@ public sealed record WeekScheduleDto(
     IReadOnlyList<OnCallDayDto> OnCallDays,
     IReadOnlyList<AbsenceDayDto> AbsenceDays,
     IReadOnlyList<EmployeeOptionDto> Employees,
-    IReadOnlyList<ViolationDto> Violations)
+    IReadOnlyList<ViolationDto> Violations,
+    bool IsApproved)
 {
     /// <summary>
     /// Gets the week before the shown week.

@@ -1,5 +1,7 @@
 using DutyRoster.Application.Abstractions;
+using DutyRoster.Application.Approval;
 using DutyRoster.Application.Scheduling;
+using DutyRoster.Application.Tests.Fakes;
 using DutyRoster.Domain.Rules;
 
 namespace DutyRoster.Application.Tests.Scheduling;
@@ -16,17 +18,32 @@ internal static class WeekScheduleServiceFactory
         IEmployeeRepository employees,
         IShiftTypeRepository shiftTypes,
         IAbsenceRepository absences,
-        IUnitOfWork unitOfWork,
+        FakeUnitOfWork unitOfWork,
         TimeProvider timeProvider,
         params IScheduleRule[] rules) =>
-        new(
+        Create(assignments, employees, shiftTypes, absences, new InMemoryWeekPlanRepository(unitOfWork), unitOfWork, timeProvider, rules);
+
+    public static WeekScheduleService Create(
+        IAssignmentRepository assignments,
+        IEmployeeRepository employees,
+        IShiftTypeRepository shiftTypes,
+        IAbsenceRepository absences,
+        IWeekPlanRepository weekPlans,
+        IUnitOfWork unitOfWork,
+        TimeProvider timeProvider,
+        params IScheduleRule[] rules)
+    {
+        var weekCheck = CreateWeekCheck(assignments, shiftTypes, absences, rules);
+        return new(
             assignments,
             employees,
             shiftTypes,
             absences,
-            unitOfWork,
+            weekPlans,
             timeProvider,
-            CreateWeekCheck(assignments, shiftTypes, absences, rules));
+            weekCheck,
+            new ApprovalRevalidator(weekPlans, weekCheck, unitOfWork));
+    }
 
     public static WeekCheckService CreateWeekCheck(
         IAssignmentRepository assignments,

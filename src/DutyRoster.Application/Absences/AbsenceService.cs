@@ -1,4 +1,5 @@
 using DutyRoster.Application.Abstractions;
+using DutyRoster.Application.Approval;
 using DutyRoster.Domain.Absences;
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Employees;
@@ -12,8 +13,11 @@ namespace DutyRoster.Application.Absences;
 /// </summary>
 /// <param name="absences">The absence repository.</param>
 /// <param name="employees">The employee repository.</param>
-/// <param name="unitOfWork">The unit of work that persists the changes.</param>
-public sealed class AbsenceService(IAbsenceRepository absences, IEmployeeRepository employees, IUnitOfWork unitOfWork)
+/// <param name="revalidator">
+/// Saves the changes and re-evaluates the approved plans, which can lose their approval by a new or changed
+/// absence (K-9).
+/// </param>
+public sealed class AbsenceService(IAbsenceRepository absences, IEmployeeRepository employees, ApprovalRevalidator revalidator)
 {
     /// <summary>
     /// Lists the absences of an employee in chronological order.
@@ -82,7 +86,7 @@ public sealed class AbsenceService(IAbsenceRepository absences, IEmployeeReposit
         }
 
         absences.Add(created.Value);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(created.Value.Id);
     }
 
@@ -119,7 +123,7 @@ public sealed class AbsenceService(IAbsenceRepository absences, IEmployeeReposit
             return updated;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
@@ -139,7 +143,7 @@ public sealed class AbsenceService(IAbsenceRepository absences, IEmployeeReposit
         }
 
         absences.Remove(absence);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 

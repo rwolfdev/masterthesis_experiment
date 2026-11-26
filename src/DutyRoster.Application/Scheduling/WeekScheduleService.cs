@@ -1,4 +1,5 @@
 using DutyRoster.Application.Abstractions;
+using DutyRoster.Application.Approval;
 using DutyRoster.Domain.Absences;
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Employees;
@@ -16,17 +17,19 @@ namespace DutyRoster.Application.Scheduling;
 /// <param name="employees">The employee repository.</param>
 /// <param name="shiftTypes">The shift type repository.</param>
 /// <param name="absences">The absence repository, used to mark absent employees in the week view.</param>
-/// <param name="unitOfWork">The unit of work that persists the changes.</param>
+/// <param name="weekPlans">The week plan repository, used to show the approval status (US-15).</param>
 /// <param name="timeProvider">The clock used to determine the current week.</param>
 /// <param name="weekCheck">The rule check of a week, whose violations the week view shows (US-8).</param>
+/// <param name="revalidator">Saves the changes and re-evaluates the approved plans (K-9).</param>
 public sealed class WeekScheduleService(
     IAssignmentRepository assignments,
     IEmployeeRepository employees,
     IShiftTypeRepository shiftTypes,
     IAbsenceRepository absences,
-    IUnitOfWork unitOfWork,
+    IWeekPlanRepository weekPlans,
     TimeProvider timeProvider,
-    WeekCheckService weekCheck)
+    WeekCheckService weekCheck,
+    ApprovalRevalidator revalidator)
 {
     /// <summary>
     /// Gets the week that contains today's local date.
@@ -35,7 +38,8 @@ public sealed class WeekScheduleService(
     public IsoWeek GetCurrentWeek() => IsoWeek.FromDate(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
 
     /// <summary>
-    /// Loads everything the week view shows for a week, including the current check result (US-8 AK 1).
+    /// Loads everything the week view shows for a week, including the current check result (US-8 AK 1) and the
+    /// approval status (US-15).
     /// A week needs no prior creation (A-6).
     /// </summary>
     /// <param name="week">The week.</param>
@@ -50,6 +54,7 @@ public sealed class WeekScheduleService(
         var allShiftTypes = await shiftTypes.GetAllAsync(cancellationToken).ConfigureAwait(false);
         var weekAbsences = await absences.GetOverlappingAsync(week.Monday, week.Sunday, cancellationToken).ConfigureAwait(false);
         var checkResult = await weekCheck.CheckWeekAsync(week, cancellationToken).ConfigureAwait(false);
+        var plan = await weekPlans.GetByWeekAsync(week, cancellationToken).ConfigureAwait(false);
 
         var employeeNames = allEmployees.ToDictionary(employee => employee.Id, employee => employee.Name);
         var rows = allShiftTypes
@@ -76,7 +81,7 @@ public sealed class WeekScheduleService(
             .Select(violation => ToViolationDto(violation, employeeNames))
             .ToList();
 
-        return new WeekScheduleDto(week, week.Days, rows, onCallDays, absenceDays, options, violations);
+        return new WeekScheduleDto(week, week.Days, rows, onCallDays, absenceDays, options, violations, plan?.IsApproved ?? false);
     }
 
     /// <summary>
@@ -114,7 +119,7 @@ public sealed class WeekScheduleService(
 
         var assignment = Assignment.Create(employeeId, shiftTypeId, date);
         assignments.Add(assignment);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(assignment.Id);
     }
 
@@ -135,7 +140,7 @@ public sealed class WeekScheduleService(
 
         var assignment = Assignment.Create(employeeId, ShiftType.OnCallId, date);
         assignments.Add(assignment);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(assignment.Id);
     }
 
@@ -154,7 +159,7 @@ public sealed class WeekScheduleService(
         }
 
         assignments.Remove(assignment);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 

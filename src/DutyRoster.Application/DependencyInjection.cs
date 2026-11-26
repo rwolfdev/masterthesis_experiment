@@ -1,4 +1,5 @@
 using DutyRoster.Application.Absences;
+using DutyRoster.Application.Approval;
 using DutyRoster.Application.Employees;
 using DutyRoster.Application.Qualifications;
 using DutyRoster.Application.Scheduling;
@@ -30,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<WeekScheduleService>();
         services.AddScoped<AbsenceService>();
         services.AddScoped<WeekCheckService>();
+        services.AddScoped<ApprovalService>();
+        services.AddScoped<ApprovalRevalidator>();
         services.AddSingleton<IScheduleRule, DoubleBookingRule>();
         services.AddSingleton<IScheduleRule, MinimumRestRule>();
         services.AddSingleton<IScheduleRule, MaximumDailyWorkingTimeRule>();

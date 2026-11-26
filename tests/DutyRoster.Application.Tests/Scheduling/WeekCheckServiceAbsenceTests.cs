@@ -32,7 +32,7 @@ public sealed class WeekCheckServiceAbsenceTests
         _employees = new InMemoryEmployeeRepository(_unitOfWork);
         _absences = new InMemoryAbsenceRepository(_unitOfWork);
         var shiftTypes = new InMemoryShiftTypeRepository(_unitOfWork);
-        _absenceService = new AbsenceService(_absences, _employees, _unitOfWork);
+        _absenceService = ServiceFactory.CreateAbsenceService(_absences, _employees, _unitOfWork);
         _weekCheck = WeekScheduleServiceFactory.CreateWeekCheck(_assignments, shiftTypes, _absences, new AbsenceRule());
         var early = shiftTypes.SeedWork("Frühdienst", new TimeOnly(6, 0), new TimeOnly(14, 0), 1);
         _employeeId = _employees.Seed("Anna Berger").Id;

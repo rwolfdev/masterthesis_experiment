@@ -19,7 +19,7 @@ public sealed class AbsenceServiceTests
     {
         _absences = new InMemoryAbsenceRepository(_unitOfWork);
         _employees = new InMemoryEmployeeRepository(_unitOfWork);
-        _service = new AbsenceService(_absences, _employees, _unitOfWork);
+        _service = ServiceFactory.CreateAbsenceService(_absences, _employees, _unitOfWork);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

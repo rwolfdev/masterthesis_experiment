@@ -17,7 +17,7 @@ public sealed class ShiftTypeServiceTests
     public ShiftTypeServiceTests()
     {
         _repository = new InMemoryShiftTypeRepository(_unitOfWork);
-        _service = new ShiftTypeService(_repository, _unitOfWork);
+        _service = ServiceFactory.CreateShiftTypeService(_repository, _unitOfWork);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

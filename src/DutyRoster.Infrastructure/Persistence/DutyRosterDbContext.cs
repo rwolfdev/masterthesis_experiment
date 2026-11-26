@@ -11,6 +11,20 @@ namespace DutyRoster.Infrastructure.Persistence;
 public sealed class DutyRosterDbContext(DbContextOptions<DutyRosterDbContext> options) : DbContext(options), IUnitOfWork
 {
     /// <inheritdoc />
+    public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+
+        // Disposing the transaction without commit rolls it back.
+        var transaction = await Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            await operation(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

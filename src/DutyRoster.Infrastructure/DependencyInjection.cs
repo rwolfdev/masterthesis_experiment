@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IShiftTypeRepository, ShiftTypeRepository>();
         services.AddScoped<IAssignmentRepository, AssignmentRepository>();
         services.AddScoped<IAbsenceRepository, AbsenceRepository>();
+        services.AddScoped<IWeekPlanRepository, WeekPlanRepository>();
         return services;
     }
 

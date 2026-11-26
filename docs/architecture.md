@@ -22,6 +22,7 @@ Dieses Dokument legt die konkrete Struktur der Lösung fest (Task T-1-1). Es wir
 | R-11 | Bei Regel 2 wird die Ruhezeit nach jeder Arbeitsschicht bis zur nächsten, nicht überschneidenden Arbeitsschicht derselben Person gemessen (Folgeschicht), nicht zwischen allen Paaren (Entscheidung vom 26.11.2026). |
 | R-12 | Die Ist-Zahl der Unterbesetzung zählt verschiedene Personen. Ist dieselbe Person derselben Schicht am selben Tag zweimal zugewiesen, zählt sie einmal (Entscheidung vom 26.11.2026). |
 | R-13 | Der `StaffingAnalyzer` ist eine eigenständige, statische Funktion und wird nicht vom `ScheduleChecker` aufgerufen. `WeekCheckService` ruft beide auf und fasst Verstöße und Unterbesetzungen zu einem `CheckResult` zusammen (Entscheidung vom 26.11.2026). |
+| R-14 | Die Neubewertung der Freigaben läuft nach dem Speichern der Änderung, weil die Abfragen der Regelprüfung neue und gelöschte Datensätze erst danach sehen. `ApprovalRevalidator.SaveChangesAndRevalidateAsync` speichert die Änderung, bewertet alle freigegebenen Pläne neu und speichert entzogene Freigaben; alles läuft in einer Transaktion (`IUnitOfWork.ExecuteInTransactionAsync`). Ein zweites Speichern erfolgt nur, wenn eine Freigabe entzogen wurde (Entscheidung vom 26.11.2026). |
 
 ---
 
@@ -174,8 +175,10 @@ Schichttypen, ScheduledShifts ──► StaffingAnalyzer ──► Shortfalls �
 - **Prüfergebnis einer Woche:** `WeekCheckService.CheckWeekAsync(IsoWeek)` lädt die Zuweisungen von W-1 bis W+1, alle Schichttypen und die Abwesenheiten in diesem Zeitraum, löst die Zuweisungen zu `ScheduledShift` auf, ruft den `ScheduleChecker` und den `StaffingAnalyzer` auf und fasst beide Ergebnisse zu einem `CheckResult` zusammen (R-13). Der `ScheduleChecker` wird in `AddApplication` als Singleton registriert und erhält alle registrierten `IScheduleRule`-Implementierungen sowie `RuleParameters`.
 - **Lesemodelle:** `WeekScheduleService.GetWeekAsync(IsoWeek)` liefert ein `WeekScheduleDto` mit Tagen, Schichttypen, Zuweisungen (mit Namen), Rufdienst je Tag, Abwesenheiten je Tag, Verstößen, Unterbesetzungen und Freigabestatus. Die Wochenansicht braucht damit genau einen Aufruf.
 - **Neubewertung der Freigaben (K-9, A-4, A-9, R-1, R-2):** `ApprovalRevalidator.RevalidateApprovedPlansAsync()` prüft alle freigegebenen Pläne neu und nimmt die Freigabe bei Verstößen zurück. Folgende Stellen rufen die Methode auf:
-  - jeder ändernde Anwendungsfall (Zuweisung, Entfernen, Rufdienst, Schichttyp ändern, Abwesenheit anlegen/ändern/löschen) vor dem Speichern, in derselben Transaktion (`IUnitOfWork.SaveChangesAsync`);
+  - jeder ändernde Anwendungsfall (Zuweisung, Entfernen, Rufdienst, Schichttyp ändern, Abwesenheit anlegen/ändern/löschen) über `SaveChangesAndRevalidateAsync` statt `IUnitOfWork.SaveChangesAsync`: Speichern, Neubewertung und Speichern der entzogenen Freigaben in einer Transaktion (R-14);
   - der Anwendungsstart nach der Migration (R-2).
+
+  Das Anlegen eines Schichttyps löst keine Neubewertung aus, weil ein neuer Schichttyp keine Zuweisungen hat.
 
   Begründung: Mit „alle freigegebenen Pläne“ statt einer Berechnung der betroffenen Wochen ist die Logik einfach und vollständig. Auch Schichttyp-Änderungen und wochenübergreifende Abwesenheiten werden ohne Sonderfälle abgedeckt. Bei einem kleinen Team ist der Aufwand vernachlässigbar.
 - **Zeit:** Die aktuelle Woche als Standardansicht wird über `TimeProvider` (BCL) ermittelt; das hält Tests deterministisch.

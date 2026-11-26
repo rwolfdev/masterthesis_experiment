@@ -8,10 +8,18 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 
     public int SaveCount { get; private set; }
 
+    public int TransactionCount { get; private set; }
+
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         SaveCount++;
         Saving?.Invoke();
         return Task.FromResult(0);
+    }
+
+    public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default)
+    {
+        TransactionCount++;
+        await operation(cancellationToken);
     }
 }

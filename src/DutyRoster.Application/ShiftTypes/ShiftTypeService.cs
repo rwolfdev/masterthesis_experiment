@@ -1,4 +1,5 @@
 using DutyRoster.Application.Abstractions;
+using DutyRoster.Application.Approval;
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.ShiftTypes;
 
@@ -10,7 +11,11 @@ namespace DutyRoster.Application.ShiftTypes;
 /// </summary>
 /// <param name="shiftTypes">The shift type repository.</param>
 /// <param name="unitOfWork">The unit of work that persists the changes.</param>
-public sealed class ShiftTypeService(IShiftTypeRepository shiftTypes, IUnitOfWork unitOfWork)
+/// <param name="revalidator">
+/// Saves a changed shift type and re-evaluates the approved plans, which can lose their approval by changed
+/// times (A-9, K-9). A new shift type has no assignments and cannot cause a violation.
+/// </param>
+public sealed class ShiftTypeService(IShiftTypeRepository shiftTypes, IUnitOfWork unitOfWork, ApprovalRevalidator revalidator)
 {
     /// <summary>
     /// Lists all shift types including the on-call duty, sorted by name.
@@ -120,7 +125,7 @@ public sealed class ShiftTypeService(IShiftTypeRepository shiftTypes, IUnitOfWor
             return updated;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
