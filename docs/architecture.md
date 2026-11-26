@@ -203,7 +203,7 @@ Razor Pages mit serverseitigem Rendering, Tailwind CSS mit DaisyUI (Build über 
 | US-3 | `Employees/Index`, `Create`, `Edit` | Liste mit Qualifikationen, Formular mit Mehrfachauswahl aus dem Katalog |
 | US-4 | `ShiftTypes/Index`, `Create`, `Edit` | Liste mit Uhrzeiten, Dauer, Bedarf, Kennzeichnung „über Mitternacht“; Rufdienst als ganztägig gekennzeichnet und nicht bearbeitbar |
 | US-7 | `Employees/Absences/Index`, `Create`, `Edit` (Löschen als Handler in `Index`) | Abwesenheiten je Person (Route `Employees/{employeeId}/Absences`) |
-| US-5, US-6, US-8, US-12–US-15 | `Schedule/Week` mit den Partials `_WeekGrid`, `_OnCallRow`, `_AbsenceRow`, `_ViolationSummary`, `_ApprovalStatus` | Wochenansicht, siehe unten |
+| US-5, US-6, US-8, US-12–US-15 | `Schedule/Week` mit den Partials `_WeekGrid`, `_OnCallRow`, `_CellContent` (Zuweisungen einer Zelle mit Entfernen und Zuweisen, gemeinsam für Schicht- und Rufdienstzellen), `_AbsenceRow`, `_ViolationSummary`, `_ApprovalStatus` | Wochenansicht, siehe unten |
 
 **Wochenansicht `Schedule/Week`** (Route `Schedule/{year:int}/{week:int}`, ohne Parameter die aktuelle Woche):
 

@@ -1,0 +1,15 @@
+@using DutyRoster.Web.Display
+@model DutyRoster.Application.Scheduling.WeekScheduleDto
+
+<tr class="bg-base-200/50">
+    <th class="align-top">
+        <div>Rufdienst</div>
+        <span class="badge badge-info badge-xs">ganztägig</span>
+    </th>
+    @foreach (var day in Model.OnCallDays)
+    {
+        <td class="min-w-32 align-top" data-oncall-date="@DateTexts.FormatIsoDate(day.Date)">
+            <partial name="_CellContent" model="new CellModel(Model.Week, day.Date, null, day.Assignments, Model.Employees)" />
+        </td>
+    }
+</tr>

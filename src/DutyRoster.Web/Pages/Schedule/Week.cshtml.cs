@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace DutyRoster.Web.Pages.Schedule;
 
 /// <summary>
-/// The week view: shows one ISO week, navigates between weeks and assigns or removes work shifts (US-5).
+/// The week view: shows one ISO week, navigates between weeks and assigns or removes work shifts and the
+/// on-call duty (US-5, US-6).
 /// </summary>
 /// <param name="service">The week schedule use cases.</param>
 public sealed class WeekModel(WeekScheduleService service) : PageModel
@@ -80,7 +81,23 @@ public sealed class WeekModel(WeekScheduleService service) : PageModel
     }
 
     /// <summary>
-    /// Removes an assignment and shows the week again.
+    /// Assigns an employee to the on-call duty of a day and shows the week again (US-6).
+    /// </summary>
+    /// <param name="year">The ISO year of the shown week.</param>
+    /// <param name="week">The week number of the shown week.</param>
+    /// <param name="employeeId">The selected employee.</param>
+    /// <param name="date">The day of the cell.</param>
+    /// <param name="cancellationToken">A token that is canceled when the request is aborted.</param>
+    /// <returns>A redirect to the shown week.</returns>
+    public async Task<IActionResult> OnPostAssignOnCallAsync(
+        int year, int week, Guid employeeId, DateOnly date, CancellationToken cancellationToken)
+    {
+        var result = await service.AssignOnCallAsync(employeeId, date, cancellationToken);
+        return RedirectAfter(result, year, week);
+    }
+
+    /// <summary>
+    /// Removes an assignment of a work shift or of the on-call duty and shows the week again.
     /// </summary>
     /// <param name="year">The ISO year of the shown week.</param>
     /// <param name="week">The week number of the shown week.</param>

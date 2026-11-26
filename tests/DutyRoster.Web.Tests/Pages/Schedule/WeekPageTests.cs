@@ -95,7 +95,7 @@ public sealed partial class WeekPageTests : IDisposable
 
         Assert.Contains("Frühdienst", html, StringComparison.Ordinal);
         Assert.Contains("06:00–14:00", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Rufdienst", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-shift=\"00000000-0000-0000-0000-00000000ca11\"", html, StringComparison.Ordinal);
     }
 
     [Fact]

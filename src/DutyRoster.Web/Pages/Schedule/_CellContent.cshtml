@@ -1,0 +1,40 @@
+@using DutyRoster.Web.Display
+@model DutyRoster.Web.Pages.Schedule.CellModel
+
+<ul class="mb-1 flex flex-col gap-1">
+    @foreach (var assignment in Model.Assignments)
+    {
+        <li class="flex items-center justify-between gap-1">
+            <span>@assignment.EmployeeName</span>
+            <form method="post" asp-page-handler="Remove" asp-route-year="@Model.Week.Year" asp-route-week="@Model.Week.Number">
+                <input type="hidden" name="assignmentId" value="@assignment.Id" />
+                <button class="btn btn-ghost btn-xs" type="submit"
+                        aria-label="Zuweisung von @assignment.EmployeeName entfernen">✕</button>
+            </form>
+        </li>
+    }
+</ul>
+@if (Model.Employees.Count > 0)
+{
+    @* Works without JavaScript; Alpine only closes the menu on an outside click. *@
+    <details class="dropdown" x-data x-on:click.outside="$el.open = false">
+        <summary class="btn btn-ghost btn-xs">+ Zuweisen</summary>
+        <form class="dropdown-content z-10 flex w-56 flex-col gap-2 rounded-box bg-base-100 p-2 shadow"
+              method="post" asp-page-handler="@Model.AssignHandler"
+              asp-route-year="@Model.Week.Year" asp-route-week="@Model.Week.Number">
+            @if (Model.ShiftTypeId is not null)
+            {
+                <input type="hidden" name="shiftTypeId" value="@Model.ShiftTypeId" />
+            }
+            <input type="hidden" name="date" value="@DateTexts.FormatIsoDate(Model.Date)" />
+            <label class="fieldset-label text-xs" for="@Model.FieldId">Person</label>
+            <select class="select select-sm" id="@Model.FieldId" name="employeeId" required>
+                @foreach (var employee in Model.Employees)
+                {
+                    <option value="@employee.Id">@employee.Name</option>
+                }
+            </select>
+            <button class="btn btn-primary btn-sm" type="submit">Zuweisen</button>
+        </form>
+    </details>
+}
