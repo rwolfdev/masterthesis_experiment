@@ -48,8 +48,9 @@
                         </th>
                         @foreach (var cell in row.Cells)
                         {
-                            <td class="min-w-32 align-top" data-shift="@row.ShiftTypeId" data-date="@DateTexts.FormatIsoDate(cell.Date)">
-                                <partial name="_CellContent" model="new CellModel(schedule.Week, cell.Date, row.ShiftTypeId, cell.Assignments, schedule.Employees)" />
+                            var cellModel = new CellModel(schedule.Week, cell.Date, row.ShiftTypeId, cell.Assignments, schedule.Employees, schedule.Violations);
+                            <td class="min-w-32 align-top @(cellModel.HasViolation ? "bg-error/10" : null)" data-shift="@row.ShiftTypeId" data-date="@DateTexts.FormatIsoDate(cell.Date)">
+                                <partial name="_CellContent" model="cellModel" />
                             </td>
                         }
                     </tr>

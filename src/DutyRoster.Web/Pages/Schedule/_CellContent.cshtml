@@ -1,11 +1,22 @@
 @using DutyRoster.Web.Display
 @model DutyRoster.Web.Pages.Schedule.CellModel
 
+@foreach (var rule in Model.CellRules)
+{
+    <div class="badge badge-error badge-sm mb-1" data-violation="@rule">⚠ @RuleTexts.For(rule)</div>
+}
 <ul class="mb-1 flex flex-col gap-1">
     @foreach (var assignment in Model.Assignments)
     {
+        var rules = Model.RulesOf(assignment.Id);
         <li class="flex items-center justify-between gap-1">
-            <span>@assignment.EmployeeName</span>
+            <span class="flex flex-col">
+                <span class="@(rules.Count > 0 ? "font-semibold text-error" : null)">@assignment.EmployeeName</span>
+                @foreach (var rule in rules)
+                {
+                    <span class="badge badge-error badge-xs" data-violation="@rule">⚠ @RuleTexts.For(rule)</span>
+                }
+            </span>
             <form method="post" asp-page-handler="Remove" asp-route-year="@Model.Week.Year" asp-route-week="@Model.Week.Number">
                 <input type="hidden" name="assignmentId" value="@assignment.Id" />
                 <button class="btn btn-ghost btn-xs" type="submit"

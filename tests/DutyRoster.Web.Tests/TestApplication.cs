@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DutyRoster.Web.Tests;
 
@@ -15,11 +16,21 @@ internal sealed partial class TestApplication : IDisposable
     private readonly WebApplicationFactory<Program> _factory;
 
     public TestApplication()
+        : this(_ => { })
+    {
+    }
+
+    /// <summary>
+    /// Creates the application with additional services, e.g. rules for tests.
+    /// </summary>
+    public TestApplication(Action<IServiceCollection> configureServices)
     {
         _directory = Path.Combine(Path.GetTempPath(), "DutyRoster.Web.Tests", Guid.NewGuid().ToString("N"));
         var databaseFile = Path.Combine(_directory, "test.db");
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(
-            builder => builder.UseSetting("ConnectionStrings:DutyRoster", $"Data Source={databaseFile}"));
+            builder => builder
+                .UseSetting("ConnectionStrings:DutyRoster", $"Data Source={databaseFile}")
+                .ConfigureServices(configureServices));
     }
 
     /// <summary>

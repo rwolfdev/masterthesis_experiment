@@ -8,8 +8,9 @@
     </th>
     @foreach (var day in Model.OnCallDays)
     {
-        <td class="min-w-32 align-top" data-oncall-date="@DateTexts.FormatIsoDate(day.Date)">
-            <partial name="_CellContent" model="new CellModel(Model.Week, day.Date, null, day.Assignments, Model.Employees)" />
+        var cell = new CellModel(Model.Week, day.Date, null, day.Assignments, Model.Employees, Model.Violations);
+        <td class="min-w-32 align-top @(cell.HasViolation ? "bg-error/10" : null)" data-oncall-date="@DateTexts.FormatIsoDate(day.Date)">
+            <partial name="_CellContent" model="cell" />
         </td>
     }
 </tr>

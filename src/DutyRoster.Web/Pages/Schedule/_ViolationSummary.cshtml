@@ -1,0 +1,41 @@
+@using DutyRoster.Web.Display
+@model DutyRoster.Application.Scheduling.WeekScheduleDto
+
+<section class="mb-4" aria-labelledby="violation-summary-title" data-violation-summary>
+    @if (!Model.HasViolations)
+    {
+        <div class="alert alert-success" role="status">
+            <h2 id="violation-summary-title" class="font-semibold">Keine Regelverstöße in dieser Woche.</h2>
+        </div>
+    }
+    else
+    {
+        <div class="card border border-error bg-base-100 shadow-sm">
+            <div class="card-body p-4">
+                <h2 id="violation-summary-title" class="card-title text-error">
+                    ⚠ Regelverstöße in dieser Woche: @Model.Violations.Count
+                </h2>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Tag</th>
+                            <th>Regel</th>
+                            <th>Person</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var violation in Model.Violations)
+                        {
+                            <tr data-violation-entry="@violation.Rule">
+                                <td>@DateTexts.FormatDay(violation.Date)</td>
+                                <td>@RuleTexts.For(violation.Rule)</td>
+                                @* An on-call gap without anybody assigned names no person (A-8). *@
+                                <td>@(violation.EmployeeNames.Count > 0 ? string.Join(", ", violation.EmployeeNames) : "–")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>

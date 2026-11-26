@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace DutyRoster.Web.Pages.Schedule;
 
 /// <summary>
-/// The week view: shows one ISO week, navigates between weeks and assigns or removes work shifts and the
-/// on-call duty (US-5, US-6).
+/// The week view: shows one ISO week with its rule violations, navigates between weeks and assigns or removes
+/// work shifts and the on-call duty (US-5, US-6, US-8).
 /// </summary>
 /// <param name="service">The week schedule use cases.</param>
 public sealed class WeekModel(WeekScheduleService service) : PageModel
