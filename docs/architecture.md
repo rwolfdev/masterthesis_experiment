@@ -178,7 +178,10 @@ ScheduleContext ──► ScheduleChecker ──► CheckResult
 - **Fremdschlüssel** ohne Kaskadenlöschung. Nur Abwesenheiten werden gelöscht, und sie haben keine abhängigen Daten.
 - **Seed:** Der Rufdienst-Schichttyp wird über `HasData` mit fester Id und dem Namen „Rufdienst“ angelegt (K-7).
 - **Migrationen** liegen in Infrastructure und werden mit `dotnet ef` erzeugt. Beim Start wendet `Program.cs` sie mit `Database.MigrateAsync()` an (US-1 AK 4); danach folgt die Neubewertung (R-2).
-- **Verbindungszeichenfolge** in `appsettings.json` (`ConnectionStrings:DutyRoster`). Die Datenbankdatei liegt unter `App_Data/` und wird nicht versioniert.
+  - `dotnet-ef` ist als lokales Tool in `dotnet-tools.json` eingetragen (`dotnet tool restore`).
+  - Neue Migration: `dotnet ef migrations add <Name> --project src/DutyRoster.Infrastructure --startup-project src/DutyRoster.Web --output-dir Persistence/Migrations`
+  - Ein Test in `Infrastructure.Tests` schlägt fehl, wenn das Modell Änderungen ohne zugehörige Migration enthält.
+- **Verbindungszeichenfolge** in `appsettings.json` (`ConnectionStrings:DutyRoster`). Ein relativer Pfad bezieht sich auf das Inhaltsverzeichnis der Webanwendung; das Verzeichnis der Datenbankdatei wird beim Start angelegt. Fehlt die Verbindungszeichenfolge, startet die Anwendung nicht. Die Datenbankdatei liegt unter `App_Data/` und wird nicht versioniert.
 - **Unit of Work:** `IUnitOfWork` wird vom `DbContext` implementiert. Repositories sind scoped und teilen sich den Kontext einer Anfrage.
 
 ---

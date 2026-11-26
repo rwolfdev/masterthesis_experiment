@@ -1,8 +1,21 @@
+using DutyRoster.Infrastructure;
+using DutyRoster.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
+var connectionString = builder.Configuration.GetConnectionString("DutyRoster");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("The connection string 'ConnectionStrings:DutyRoster' is not configured.");
+}
+
 builder.Services.AddRazorPages();
+builder.Services.AddInfrastructure(
+    SqliteConnectionStrings.ResolveDatabaseFile(connectionString, builder.Environment.ContentRootPath));
 
 var app = builder.Build();
+
+await app.Services.ApplyMigrationsAsync();
 
 if (!app.Environment.IsDevelopment())
 {
