@@ -1,3 +1,6 @@
+using DutyRoster.Domain.Rules;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace DutyRoster.Web.Tests.Pages.Schedule;
 
 /// <summary>
@@ -41,5 +44,44 @@ public sealed class RuleIntegrationTests : IDisposable
         Assert.DoesNotContain("Doppelbelegung", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task GetWeek_TenHoursRestUntilNextDay_ShowsMinimumRest()
+    {
+        using var client = _application.CreateClient();
+        var (lateId, earlyId) = await AssignLateAndNextEarlyAsync(client);
+
+        var html = await TestApplication.GetHtmlAsync(client, Week48);
+
+        Assert.Contains("⚠ Mindestruhezeit", WeekPageTests.Cell(html, lateId, "2026-11-25"), StringComparison.Ordinal);
+        Assert.Contains("⚠ Mindestruhezeit", WeekPageTests.Cell(html, earlyId, "2026-11-26"), StringComparison.Ordinal);
+        Assert.Contains("<td>Do 26.11.</td>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetWeek_ShorterMinimumRestConfigured_ShowsNoMinimumRest()
+    {
+        using var application = new TestApplication(services =>
+            services.AddSingleton(new RuleParameters(TimeSpan.FromHours(9), TimeSpan.FromHours(10))));
+        using var client = application.CreateClient();
+        await AssignLateAndNextEarlyAsync(client);
+
+        var html = await TestApplication.GetHtmlAsync(client, Week48);
+
+        Assert.DoesNotContain("Mindestruhezeit", html, StringComparison.Ordinal);
+    }
+
     public void Dispose() => _application.Dispose();
+
+    /// <summary>
+    /// Assigns a late shift ending at 22:00 and an early shift beginning at 08:00 on the next day (10 h rest).
+    /// </summary>
+    private static async Task<(string LateId, string EarlyId)> AssignLateAndNextEarlyAsync(HttpClient client)
+    {
+        var lateId = await WeekPageTests.CreateShiftTypeAsync(client, "Spätdienst", "14:00", "22:00");
+        var earlyId = await WeekPageTests.CreateShiftTypeAsync(client, "Frühdienst", "08:00", "16:00");
+        var employeeId = await WeekPageTests.CreateEmployeeAsync(client, "Anna Berger");
+        (await WeekPageTests.AssignAsync(client, Week48, employeeId, lateId, "2026-11-25")).Dispose();
+        (await WeekPageTests.AssignAsync(client, Week48, employeeId, earlyId, "2026-11-26")).Dispose();
+        return (lateId, earlyId);
+    }
 }

@@ -18,6 +18,8 @@ Dieses Dokument legt die konkrete Struktur der Lösung fest (Task T-1-1). Es wir
 | R-7 | Listen nach Namen (z. B. Qualifikationen) werden im Application-Service nach Namen sortiert: ohne Unterscheidung von Groß- und Kleinschreibung und linguistisch, unabhängig von der Serverkultur (`StringComparer.InvariantCultureIgnoreCase`), sodass Umlaute beim Grundbuchstaben stehen. |
 | R-8 | Das „Domänenmodell Wochenplan“ in T-5-1 umfasst das Wertobjekt `IsoWeek` und die Entität `Assignment`. Die Entität `WeekPlan` mit Freigabestatus und ihre Tabelle entstehen vollständig mit T-15-1 (Entscheidung vom 26.11.2026). |
 | R-9 | Der Anwendungsfall „Prüfergebnis einer Woche ermitteln“ (T-8-2) ist ein eigener Service `WeekCheckService` in `Application/Scheduling`. `WeekScheduleService.GetWeekAsync` sowie später `ApprovalService` und `ApprovalRevalidator` verwenden ihn (Entscheidung vom 26.11.2026). |
+| R-10 | Regel 2 gilt wörtlich: Auch zwischen Arbeitsschichten am selben Tag und zwischen direkt aneinander anschließenden Schichten (Abstand 0 h, z. B. 06–10 und 10–14) ist ein Abstand unter der Mindestruhezeit ein Verstoß (Entscheidung vom 26.11.2026). |
+| R-11 | Bei Regel 2 wird die Ruhezeit nach jeder Arbeitsschicht bis zur nächsten, nicht überschneidenden Arbeitsschicht derselben Person gemessen (Folgeschicht), nicht zwischen allen Paaren (Entscheidung vom 26.11.2026). |
 
 ---
 
@@ -149,7 +151,7 @@ ScheduleContext ──► ScheduleChecker ──► CheckResult
 - `ScheduledShift` ist eine aufgelöste Zuweisung: Zuweisung, Schichtart, Datum und bei Arbeitsschichten der tatsächliche `TimePeriod` inklusive Mitternachtsübergang.
 - `IScheduleRule.Evaluate(ScheduleContext)` liefert `Violation`-Objekte. Jede Regel ist eine eigene kleine Klasse (geringe Komplexität, einzeln testbar):
   - `DoubleBookingRule` (Regel 1, K-3): überschneidende Arbeitsschichten derselben Person.
-  - `MinimumRestRule` (Regel 2): Abstand zwischen nicht überschneidenden Arbeitsschichten < `MinimumRest`. Überschneidungen werden ausgelassen (A-2).
+  - `MinimumRestRule` (Regel 2): Abstand zwischen einer Arbeitsschicht und der nächsten, nicht überschneidenden Arbeitsschicht derselben Person < `MinimumRest` (R-10, R-11). Überschneidungen werden ausgelassen (A-2).
   - `MaximumDailyWorkingTimeRule` (Regel 3): Summe der Dauer der Arbeitsschichten je Person und Beginntag > `MaximumDailyWorkingTime` (K-2).
   - `AbsenceRule` (Regel 4): Zuweisung (auch Rufdienst) an einem Tag, den eine Abwesenheit der Person abdeckt (K-8, A-1).
   - `OnCallCoverageRule` (Regel 5): kein Rufdienst oder mehr als ein Rufdienst je Tag der Woche W (A-10). Ohne Person, wenn niemand eingeteilt ist (A-8).
