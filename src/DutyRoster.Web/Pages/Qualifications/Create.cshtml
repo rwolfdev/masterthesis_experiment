@@ -1,0 +1,21 @@
+@page
+@model DutyRoster.Web.Pages.Qualifications.CreateModel
+@{
+    ViewData["Title"] = "Neue Qualifikation";
+}
+
+<h1 class="mb-4 text-2xl font-bold">Neue Qualifikation</h1>
+
+<div class="card bg-base-100 shadow-sm">
+    <form class="card-body" method="post">
+        <fieldset class="fieldset">
+            <label class="fieldset-label" asp-for="Name">Name</label>
+            <input class="input w-full max-w-md" asp-for="Name" autocomplete="off" />
+            <span class="text-error" asp-validation-for="Name"></span>
+        </fieldset>
+        <div class="card-actions">
+            <button class="btn btn-primary" type="submit">Speichern</button>
+            <a class="btn btn-ghost" asp-page="Index">Abbrechen</a>
+        </div>
+    </form>
+</div>
