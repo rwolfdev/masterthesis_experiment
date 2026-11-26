@@ -61,6 +61,7 @@ $failed = $false
 try {
     $deadline = (Get-Date).AddSeconds($StartupTimeoutSeconds)
     $started = $false
+    $lastError = $null
     while (-not $started -and (Get-Date) -lt $deadline) {
         if ($process.HasExited) {
             throw "Application exited during startup with code $($process.ExitCode)."
@@ -69,13 +70,16 @@ try {
             $null = Get-Page '/'
             $started = $true
         }
-        # Windows PowerShell throws WebException, PowerShell 7 HttpRequestException while the port is closed.
-        catch [System.Net.WebException], [System.Net.Http.HttpRequestException] {
+        # Any error counts as "not ready yet": the exception type differs between PowerShell
+        # versions and type literals such as [System.Net.Http.HttpRequestException] cannot be
+        # resolved in Windows PowerShell. The loop is bounded by the deadline and the exit check.
+        catch {
+            $lastError = $_.Exception.Message
             Start-Sleep -Seconds 1
         }
     }
     if (-not $started) {
-        throw "Application did not respond within $StartupTimeoutSeconds seconds."
+        throw "Application did not respond within $StartupTimeoutSeconds seconds. Last error: $lastError"
     }
 
     Assert-Page '/' 'Willkommen im Dienstplantool'
