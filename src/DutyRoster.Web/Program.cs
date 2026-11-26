@@ -1,3 +1,4 @@
+using DutyRoster.Application;
 using DutyRoster.Infrastructure;
 using DutyRoster.Infrastructure.Persistence;
 using DutyRoster.Web;
@@ -12,6 +13,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddSingleton(SchedulingConfiguration.ReadRuleParameters(builder.Configuration));
 builder.Services.AddRazorPages();
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(
     SqliteConnectionStrings.ResolveDatabaseFile(connectionString, builder.Environment.ContentRootPath));
 

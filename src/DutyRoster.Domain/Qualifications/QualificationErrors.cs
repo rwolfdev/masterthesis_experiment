@@ -16,4 +16,9 @@ public static class QualificationErrors
     /// Another qualification already has the same name (see <see cref="Qualification.HasName"/>).
     /// </summary>
     public static readonly DomainError NameNotUnique = new("Qualification.NameNotUnique");
+
+    /// <summary>
+    /// No qualification with the given id exists.
+    /// </summary>
+    public static readonly DomainError NotFound = new("Qualification.NotFound");
 }

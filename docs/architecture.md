@@ -15,6 +15,7 @@ Dieses Dokument legt die konkrete Struktur der Lösung fest (Task T-1-1). Es wir
 | R-4 | Die Oberfläche wird mit Integrationstests über `WebApplicationFactory` getestet. Das Paket `Microsoft.AspNetCore.Mvc.Testing` wird dafür benötigt; die Paketfreigabe erfolgt mit T-1-2 (siehe Abschnitt 10). |
 | R-5 | Alle Entitäten haben eine `Id` vom Typ `Guid`. Die Id wird in der Domäne beim Anlegen erzeugt (Factory-Methode), unabhängig von der Datenbank. Der Rufdienst-Seed verwendet einen festen `Guid`. |
 | R-6 | Zur Eindeutigkeit von Namen (A-7, AN-3) legt die Domäne den Namensvergleich (getrimmt, ohne Unterscheidung von Groß- und Kleinschreibung) und den Fehlercode fest. Die Prüfung gegen den Bestand erfolgt im Application-Service (Abschnitt 5). |
+| R-7 | Listen nach Namen (z. B. Qualifikationen) werden im Application-Service nach Namen sortiert: ohne Unterscheidung von Groß- und Kleinschreibung und linguistisch, unabhängig von der Serverkultur (`StringComparer.InvariantCultureIgnoreCase`), sodass Umlaute beim Grundbuchstaben stehen. |
 
 ---
 
@@ -264,6 +265,7 @@ Für keines dieser Pakete liegt bisher eine Freigabe vor. Sie werden im jeweilig
 | `Microsoft.NET.Test.Sdk`, `xunit.v3`, `xunit.runner.visualstudio` | alle Testprojekte | xUnit (Vorgabe 5) |
 | `coverlet.collector` | alle Testprojekte | Zeilenabdeckung |
 | `Microsoft.AspNetCore.Mvc.Testing` | Web.Tests | Integrationstests (R-4) |
+| `Microsoft.Extensions.DependencyInjection.Abstractions` | Application | DI-Registrierung `AddApplication` (freigegeben mit T-2-2, Version 10.0.15) |
 | npm: `tailwindcss`, `@tailwindcss/cli`, `daisyui`, `alpinejs` | Web | Oberfläche (Vorgabe 5), in T-1-4 |
 
 Bewusst nicht vorgesehen: Mediator-, Mapping-, Validierungs-, Mocking-, Assertion- und HTML-Parser-Bibliotheken. Begründung: Der Umfang ist klein, und die BCL und xUnit reichen aus.

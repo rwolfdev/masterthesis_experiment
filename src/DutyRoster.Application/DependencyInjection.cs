@@ -1,0 +1,23 @@
+using DutyRoster.Application.Qualifications;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DutyRoster.Application;
+
+/// <summary>
+/// Registers the application services.
+/// </summary>
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Registers the use case services as scoped services.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<QualificationService>();
+        return services;
+    }
+}

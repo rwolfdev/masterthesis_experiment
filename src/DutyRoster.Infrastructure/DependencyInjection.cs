@@ -1,4 +1,6 @@
+using DutyRoster.Application.Abstractions;
 using DutyRoster.Infrastructure.Persistence;
+using DutyRoster.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +12,8 @@ namespace DutyRoster.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers the <see cref="DutyRosterDbContext"/> with SQLite as a scoped service.
+    /// Registers the <see cref="DutyRosterDbContext"/> with SQLite, the unit of work and the repositories
+    /// as scoped services.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="connectionString">The SQLite connection string.</param>
@@ -21,6 +24,8 @@ public static class DependencyInjection
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
         services.AddDbContext<DutyRosterDbContext>(options => options.UseSqlite(connectionString));
+        services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<DutyRosterDbContext>());
+        services.AddScoped<IQualificationRepository, QualificationRepository>();
         return services;
     }
 
