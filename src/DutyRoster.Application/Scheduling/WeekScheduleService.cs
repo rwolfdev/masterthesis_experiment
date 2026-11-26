@@ -2,6 +2,7 @@ using DutyRoster.Application.Abstractions;
 using DutyRoster.Domain.Absences;
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Employees;
+using DutyRoster.Domain.Rules;
 using DutyRoster.Domain.Scheduling;
 using DutyRoster.Domain.ShiftTypes;
 
@@ -17,13 +18,15 @@ namespace DutyRoster.Application.Scheduling;
 /// <param name="absences">The absence repository, used to mark absent employees in the week view.</param>
 /// <param name="unitOfWork">The unit of work that persists the changes.</param>
 /// <param name="timeProvider">The clock used to determine the current week.</param>
+/// <param name="weekCheck">The rule check of a week, whose violations the week view shows (US-8).</param>
 public sealed class WeekScheduleService(
     IAssignmentRepository assignments,
     IEmployeeRepository employees,
     IShiftTypeRepository shiftTypes,
     IAbsenceRepository absences,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    WeekCheckService weekCheck)
 {
     /// <summary>
     /// Gets the week that contains today's local date.
@@ -32,7 +35,8 @@ public sealed class WeekScheduleService(
     public IsoWeek GetCurrentWeek() => IsoWeek.FromDate(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
 
     /// <summary>
-    /// Loads everything the week view shows for a week. A week needs no prior creation (A-6).
+    /// Loads everything the week view shows for a week, including the current check result (US-8 AK 1).
+    /// A week needs no prior creation (A-6).
     /// </summary>
     /// <param name="week">The week.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -45,6 +49,7 @@ public sealed class WeekScheduleService(
         var allEmployees = await employees.GetAllAsync(cancellationToken).ConfigureAwait(false);
         var allShiftTypes = await shiftTypes.GetAllAsync(cancellationToken).ConfigureAwait(false);
         var weekAbsences = await absences.GetOverlappingAsync(week.Monday, week.Sunday, cancellationToken).ConfigureAwait(false);
+        var checkResult = await weekCheck.CheckWeekAsync(week, cancellationToken).ConfigureAwait(false);
 
         var employeeNames = allEmployees.ToDictionary(employee => employee.Id, employee => employee.Name);
         var rows = allShiftTypes
@@ -67,7 +72,11 @@ public sealed class WeekScheduleService(
             .Select(employee => new EmployeeOptionDto(employee.Id, employee.Name))
             .ToList();
 
-        return new WeekScheduleDto(week, week.Days, rows, onCallDays, absenceDays, options);
+        var violations = checkResult.Violations
+            .Select(violation => ToViolationDto(violation, employeeNames))
+            .ToList();
+
+        return new WeekScheduleDto(week, week.Days, rows, onCallDays, absenceDays, options, violations);
     }
 
     /// <summary>
@@ -181,6 +190,16 @@ public sealed class WeekScheduleService(
                 assignment.Id, assignment.EmployeeId, employeeNames.GetValueOrDefault(assignment.EmployeeId, string.Empty)))
             .OrderBy(assignment => assignment.EmployeeName, StringComparer.InvariantCultureIgnoreCase)
             .ToList();
+
+    private static ViolationDto ToViolationDto(Violation violation, Dictionary<Guid, string> employeeNames) =>
+        new(
+            violation.Rule,
+            violation.Date,
+            violation.EmployeeIds
+                .Select(employeeId => employeeNames.GetValueOrDefault(employeeId, string.Empty))
+                .Order(StringComparer.InvariantCultureIgnoreCase)
+                .ToList(),
+            violation.AssignmentIds);
 
     private static AbsenceDayDto ToAbsenceDay(
         DateOnly day,

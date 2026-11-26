@@ -1,10 +1,11 @@
 using DutyRoster.Domain.Absences;
+using DutyRoster.Domain.Rules;
 using DutyRoster.Domain.Scheduling;
 
 namespace DutyRoster.Application.Scheduling;
 
 /// <summary>
-/// Everything the week view shows for one ISO week (US-5, US-6, US-7).
+/// Everything the week view shows for one ISO week (US-5 to US-8).
 /// </summary>
 /// <param name="Week">The shown week.</param>
 /// <param name="Days">The seven days from Monday to Sunday.</param>
@@ -12,13 +13,15 @@ namespace DutyRoster.Application.Scheduling;
 /// <param name="OnCallDays">The on-call assignments of each day from Monday to Sunday (US-6).</param>
 /// <param name="AbsenceDays">The absent employees of each day from Monday to Sunday (US-7 AK 5).</param>
 /// <param name="Employees">The employees that can be assigned, sorted by name.</param>
+/// <param name="Violations">The rule violations related to the week, sorted by day and rule (US-8).</param>
 public sealed record WeekScheduleDto(
     IsoWeek Week,
     IReadOnlyList<DateOnly> Days,
     IReadOnlyList<ShiftRowDto> ShiftRows,
     IReadOnlyList<OnCallDayDto> OnCallDays,
     IReadOnlyList<AbsenceDayDto> AbsenceDays,
-    IReadOnlyList<EmployeeOptionDto> Employees)
+    IReadOnlyList<EmployeeOptionDto> Employees,
+    IReadOnlyList<ViolationDto> Violations)
 {
     /// <summary>
     /// Gets the week before the shown week.
@@ -29,6 +32,19 @@ public sealed record WeekScheduleDto(
     /// Gets the week after the shown week.
     /// </summary>
     public IsoWeek Next => Week.Next;
+
+    /// <summary>
+    /// Gets a value indicating whether the week has at least one rule violation.
+    /// </summary>
+    public bool HasViolations => Violations.Count > 0;
+
+    /// <summary>
+    /// Determines whether an assignment is involved in at least one violation and has to be marked.
+    /// </summary>
+    /// <param name="assignmentId">The id of the assignment.</param>
+    /// <returns><see langword="true"/> if the assignment is involved in a violation; otherwise <see langword="false"/>.</returns>
+    public bool IsInViolation(Guid assignmentId) =>
+        Violations.Any(violation => violation.AssignmentIds.Contains(assignmentId));
 }
 
 /// <summary>
@@ -93,3 +109,16 @@ public sealed record AssignmentDto(Guid Id, Guid EmployeeId, string EmployeeName
 /// <param name="Id">The id of the employee.</param>
 /// <param name="Name">The name of the employee.</param>
 public sealed record EmployeeOptionDto(Guid Id, string Name);
+
+/// <summary>
+/// A rule violation as shown in the week view: the rule, the day and the affected employees (US-8 AK 2).
+/// </summary>
+/// <param name="Rule">The violated rule.</param>
+/// <param name="Date">The day of the violation.</param>
+/// <param name="EmployeeNames">The names of the affected employees, sorted; empty for an on-call gap without anybody assigned (A-8).</param>
+/// <param name="AssignmentIds">The ids of the involved assignments, which are marked in the plan.</param>
+public sealed record ViolationDto(
+    RuleKind Rule,
+    DateOnly Date,
+    IReadOnlyList<string> EmployeeNames,
+    IReadOnlyList<Guid> AssignmentIds);

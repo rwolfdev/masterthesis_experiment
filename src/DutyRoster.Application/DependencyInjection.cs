@@ -3,6 +3,7 @@ using DutyRoster.Application.Employees;
 using DutyRoster.Application.Qualifications;
 using DutyRoster.Application.Scheduling;
 using DutyRoster.Application.ShiftTypes;
+using DutyRoster.Domain.Rules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -14,7 +15,8 @@ namespace DutyRoster.Application;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers the use case services as scoped services and the system clock, unless a clock is already registered.
+    /// Registers the use case services as scoped services, the rule check as a singleton and the system clock,
+    /// unless a clock is already registered. The rule check needs a registered <see cref="RuleParameters"/> instance.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection for chaining.</returns>
@@ -27,6 +29,9 @@ public static class DependencyInjection
         services.AddScoped<ShiftTypeService>();
         services.AddScoped<WeekScheduleService>();
         services.AddScoped<AbsenceService>();
+        services.AddScoped<WeekCheckService>();
+        services.AddSingleton(provider => new ScheduleChecker(
+            provider.GetServices<IScheduleRule>(), provider.GetRequiredService<RuleParameters>()));
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

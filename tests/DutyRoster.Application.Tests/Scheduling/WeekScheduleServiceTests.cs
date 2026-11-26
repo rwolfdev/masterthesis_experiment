@@ -25,7 +25,7 @@ public sealed class WeekScheduleServiceTests
         _employees = new InMemoryEmployeeRepository(_unitOfWork);
         _shiftTypes = new InMemoryShiftTypeRepository(_unitOfWork);
         _absences = new InMemoryAbsenceRepository(_unitOfWork);
-        _service = new WeekScheduleService(
+        _service = WeekScheduleServiceFactory.Create(
             _assignments,
             _employees,
             _shiftTypes,

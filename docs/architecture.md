@@ -17,6 +17,7 @@ Dieses Dokument legt die konkrete Struktur der Lösung fest (Task T-1-1). Es wir
 | R-6 | Zur Eindeutigkeit von Namen (A-7, AN-3) legt die Domäne den Namensvergleich (getrimmt, ohne Unterscheidung von Groß- und Kleinschreibung) und den Fehlercode fest. Die Prüfung gegen den Bestand erfolgt im Application-Service (Abschnitt 5). |
 | R-7 | Listen nach Namen (z. B. Qualifikationen) werden im Application-Service nach Namen sortiert: ohne Unterscheidung von Groß- und Kleinschreibung und linguistisch, unabhängig von der Serverkultur (`StringComparer.InvariantCultureIgnoreCase`), sodass Umlaute beim Grundbuchstaben stehen. |
 | R-8 | Das „Domänenmodell Wochenplan“ in T-5-1 umfasst das Wertobjekt `IsoWeek` und die Entität `Assignment`. Die Entität `WeekPlan` mit Freigabestatus und ihre Tabelle entstehen vollständig mit T-15-1 (Entscheidung vom 26.11.2026). |
+| R-9 | Der Anwendungsfall „Prüfergebnis einer Woche ermitteln“ (T-8-2) ist ein eigener Service `WeekCheckService` in `Application/Scheduling`. `WeekScheduleService.GetWeekAsync` sowie später `ApprovalService` und `ApprovalRevalidator` verwenden ihn (Entscheidung vom 26.11.2026). |
 
 ---
 
@@ -83,7 +84,8 @@ src/
     Employees/         EmployeeService + DTOs
     ShiftTypes/        ShiftTypeService + DTOs
     Absences/          AbsenceService + DTOs
-    Scheduling/        WeekScheduleService (Woche laden, zuweisen, entfernen, Rufdienst) + DTOs
+    Scheduling/        WeekScheduleService (Woche laden, zuweisen, entfernen, Rufdienst) + DTOs,
+                       WeekCheckService (Prüfergebnis einer Woche)
     Approval/          ApprovalService (freigeben), ApprovalRevalidator (Neubewertung)
     DependencyInjection.cs  (AddApplication)
   DutyRoster.Infrastructure/
@@ -164,6 +166,7 @@ ScheduleContext ──► ScheduleChecker ──► CheckResult
 - **Services je Fachbereich** (siehe Abschnitt 3) mit asynchronen Methoden, z. B. `QualificationService.CreateAsync(name)`. Es gibt keinen Mediator; ein zusätzliches Paket wäre dafür nicht gerechtfertigt.
 - **Ergebnisse:** Erwartbare Fehler (Validierung, Eindeutigkeit, Freigabe nicht möglich) werden als `Result`/`Result<T>` mit sprachneutralem Fehlercode zurückgegeben, z. B. `Qualification.NameRequired` oder `ShiftType.NameNotUnique`. Ausnahmen gibt es nur für Programmierfehler und Infrastrukturfehler, und zwar spezifische Ausnahmetypen (Code-Richtlinien 3).
 - **Eindeutigkeit von Namen** (A-7) wird im Service gegen das Repository geprüft. Ein eindeutiger Index in der Datenbank sichert zusätzlich ab.
+- **Prüfergebnis einer Woche:** `WeekCheckService.CheckWeekAsync(IsoWeek)` lädt die Zuweisungen von W-1 bis W+1, alle Schichttypen und die Abwesenheiten in diesem Zeitraum, löst die Zuweisungen zu `ScheduledShift` auf und ruft den `ScheduleChecker` auf. Der `ScheduleChecker` wird in `AddApplication` als Singleton registriert und erhält alle registrierten `IScheduleRule`-Implementierungen sowie `RuleParameters`.
 - **Lesemodelle:** `WeekScheduleService.GetWeekAsync(IsoWeek)` liefert ein `WeekScheduleDto` mit Tagen, Schichttypen, Zuweisungen (mit Namen), Rufdienst je Tag, Abwesenheiten je Tag, Verstößen, Unterbesetzungen und Freigabestatus. Die Wochenansicht braucht damit genau einen Aufruf.
 - **Neubewertung der Freigaben (K-9, A-4, A-9, R-1, R-2):** `ApprovalRevalidator.RevalidateApprovedPlansAsync()` prüft alle freigegebenen Pläne neu und nimmt die Freigabe bei Verstößen zurück. Folgende Stellen rufen die Methode auf:
   - jeder ändernde Anwendungsfall (Zuweisung, Entfernen, Rufdienst, Schichttyp ändern, Abwesenheit anlegen/ändern/löschen) vor dem Speichern, in derselben Transaktion (`IUnitOfWork.SaveChangesAsync`);
@@ -318,7 +321,7 @@ Diese Annahmen sind nicht ausdrücklich vorgegeben. Sie wurden am 26.11.2026 bes
 | US-5 | `Assignment`, `IsoWeek` | `WeekScheduleService` | `Schedule/Week` |
 | US-6 | `Assignment` (Rufdienst) | `WeekScheduleService` | `Schedule/Week` (`_OnCallRow`) |
 | US-7 | `Absence` | `AbsenceService` | `Employees/Absences/*`, `_AbsenceRow` |
-| US-8 | `IScheduleRule`, `Violation`, `ScheduleChecker`, `CheckResult` | `WeekScheduleService.GetWeekAsync` | `_WeekGrid`, `_ViolationSummary` |
+| US-8 | `IScheduleRule`, `Violation`, `ScheduleChecker`, `CheckResult` | `WeekCheckService`, `WeekScheduleService.GetWeekAsync` | `_WeekGrid`, `_ViolationSummary` |
 | US-9 | `DoubleBookingRule` | – | – |
 | US-10 | `MinimumRestRule` | – | – |
 | US-11 | `MaximumDailyWorkingTimeRule` | – | – |
