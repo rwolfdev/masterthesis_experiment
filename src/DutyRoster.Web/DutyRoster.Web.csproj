@@ -15,6 +15,9 @@
   <PropertyGroup>
     <TailwindInput>Styles/site.css</TailwindInput>
     <TailwindOutput>wwwroot/css/site.css</TailwindOutput>
+    <!-- AlpineJS is served as the prebuilt browser bundle from the npm package; no JavaScript build chain. -->
+    <AlpineSource>node_modules/alpinejs/dist/cdn.min.js</AlpineSource>
+    <AlpineOutput>wwwroot/js/alpine.min.js</AlpineOutput>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,7 +33,8 @@
     </PackageReference>
   </ItemGroup>
 
-  <Target Name="NpmInstall" BeforeTargets="TailwindBuild" Condition="!Exists('node_modules')">
+  <!-- npm writes node_modules/.package-lock.json on install, so a changed package-lock.json triggers a fresh install. -->
+  <Target Name="NpmInstall" BeforeTargets="TailwindBuild;AlpineCopy" Inputs="package-lock.json" Outputs="node_modules/.package-lock.json">
     <Exec Command="npm ci" />
   </Target>
 
@@ -39,6 +43,14 @@
     <!-- On a fresh clone the output did not exist at evaluation time, so it is added to Content explicitly. -->
     <ItemGroup>
       <Content Include="$(TailwindOutput)" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="AlpineCopy" BeforeTargets="BeforeBuild" Inputs="$(AlpineSource)" Outputs="$(AlpineOutput)">
+    <Copy SourceFiles="$(AlpineSource)" DestinationFiles="$(AlpineOutput)" />
+    <!-- On a fresh clone the output did not exist at evaluation time, so it is added to Content explicitly. -->
+    <ItemGroup>
+      <Content Include="$(AlpineOutput)" Exclude="@(Content)" />
     </ItemGroup>
   </Target>
 
