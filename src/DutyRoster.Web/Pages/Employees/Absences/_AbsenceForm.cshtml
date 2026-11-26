@@ -1,0 +1,35 @@
+@using DutyRoster.Web.Display
+@model DutyRoster.Web.Pages.Employees.Absences.AbsenceFormModel
+
+<div class="card bg-base-100 shadow-sm">
+    <form class="card-body" method="post">
+        <div class="flex flex-wrap gap-4">
+            <fieldset class="fieldset">
+                <label class="fieldset-label" asp-for="From">Von</label>
+                <input class="input" asp-for="From" type="date" asp-format="{0:yyyy-MM-dd}" />
+                <span class="text-error" asp-validation-for="From"></span>
+            </fieldset>
+            <fieldset class="fieldset">
+                <label class="fieldset-label" asp-for="To">Bis (einschließlich)</label>
+                <input class="input" asp-for="To" type="date" asp-format="{0:yyyy-MM-dd}" />
+                <span class="text-error" asp-validation-for="To"></span>
+            </fieldset>
+        </div>
+        <fieldset class="fieldset">
+            <label class="fieldset-label" asp-for="Kind">Art</label>
+            <select class="select w-full max-w-xs" asp-for="Kind">
+                <option value="">Bitte wählen</option>
+                @foreach (var (kind, text) in AbsenceKindTexts.All)
+                {
+                    <option value="@kind" selected="@(Model.Kind == kind)">@text</option>
+                }
+            </select>
+            <span class="text-error" asp-validation-for="Kind"></span>
+        </fieldset>
+        <p class="text-sm text-base-content/70">Abwesenheiten gelten ganztägig.</p>
+        <div class="card-actions">
+            <button class="btn btn-primary" type="submit">Speichern</button>
+            <a class="btn btn-ghost" asp-page="Index" asp-route-employeeId="@Model.EmployeeId">Abbrechen</a>
+        </div>
+    </form>
+</div>

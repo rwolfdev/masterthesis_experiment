@@ -1,0 +1,57 @@
+@page "/Employees/{employeeId:guid}/Absences"
+@using DutyRoster.Web.Display
+@model DutyRoster.Web.Pages.Employees.Absences.IndexModel
+@{
+    var employee = Model.EmployeeAbsences;
+    ViewData["Title"] = $"Abwesenheiten – {employee.EmployeeName}";
+}
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div>
+        <h1 class="text-2xl font-bold">Abwesenheiten – @employee.EmployeeName</h1>
+        <a class="link text-sm" asp-page="/Employees/Index">Zurück zu den Mitarbeitenden</a>
+    </div>
+    <a class="btn btn-primary" asp-page="Create" asp-route-employeeId="@employee.EmployeeId">Neue Abwesenheit</a>
+</div>
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+        @if (employee.Absences.Count == 0)
+        {
+            <p>Für diese Person sind keine Abwesenheiten erfasst.</p>
+        }
+        else
+        {
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Von</th>
+                            <th>Bis</th>
+                            <th>Art</th>
+                            <th><span class="sr-only">Aktionen</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var absence in employee.Absences)
+                        {
+                            <tr>
+                                <td>@DateTexts.FormatDate(absence.From)</td>
+                                <td>@DateTexts.FormatDate(absence.To)</td>
+                                <td>@AbsenceKindTexts.For(absence.Kind)</td>
+                                <td class="flex justify-end gap-1">
+                                    <a class="btn btn-ghost btn-sm" asp-page="Edit"
+                                       asp-route-employeeId="@employee.EmployeeId" asp-route-id="@absence.Id">Bearbeiten</a>
+                                    <form method="post" asp-page-handler="Delete" asp-route-employeeId="@employee.EmployeeId">
+                                        <input type="hidden" name="absenceId" value="@absence.Id" />
+                                        <button class="btn btn-ghost btn-sm text-error" type="submit">Löschen</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

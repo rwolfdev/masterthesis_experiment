@@ -16,6 +16,7 @@ public sealed class WeekScheduleServiceTests
     private readonly InMemoryAssignmentRepository _assignments;
     private readonly InMemoryEmployeeRepository _employees;
     private readonly InMemoryShiftTypeRepository _shiftTypes;
+    private readonly InMemoryAbsenceRepository _absences;
     private readonly WeekScheduleService _service;
 
     public WeekScheduleServiceTests()
@@ -23,10 +24,12 @@ public sealed class WeekScheduleServiceTests
         _assignments = new InMemoryAssignmentRepository(_unitOfWork);
         _employees = new InMemoryEmployeeRepository(_unitOfWork);
         _shiftTypes = new InMemoryShiftTypeRepository(_unitOfWork);
+        _absences = new InMemoryAbsenceRepository(_unitOfWork);
         _service = new WeekScheduleService(
             _assignments,
             _employees,
             _shiftTypes,
+            _absences,
             _unitOfWork,
             new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 10, 0, 0, TimeSpan.Zero)));
     }

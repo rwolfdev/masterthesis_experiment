@@ -1,0 +1,9 @@
+@page "/Employees/{employeeId:guid}/Absences/Edit/{id:guid}"
+@model DutyRoster.Web.Pages.Employees.Absences.EditModel
+@{
+    ViewData["Title"] = "Abwesenheit bearbeiten";
+}
+
+<h1 class="mb-4 text-2xl font-bold">Abwesenheit bearbeiten – @Model.EmployeeName</h1>
+
+<partial name="_AbsenceForm" model="Model" />

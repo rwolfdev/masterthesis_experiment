@@ -1,3 +1,4 @@
+using DutyRoster.Domain.Absences;
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Employees;
 using DutyRoster.Domain.Qualifications;
@@ -32,6 +33,11 @@ public static class ErrorTexts
         [AssignmentErrors.NotFound.Code] = "Die Zuweisung wurde nicht gefunden.",
         [AssignmentErrors.WorkShiftRequired.Code] = "Bitte wählen Sie eine Arbeitsschicht aus.",
         [IsoWeekErrors.Invalid.Code] = "Diese Kalenderwoche gibt es nicht.",
+        [AbsenceErrors.FromRequired.Code] = "Bitte geben Sie den ersten Tag der Abwesenheit ein.",
+        [AbsenceErrors.ToRequired.Code] = "Bitte geben Sie den letzten Tag der Abwesenheit ein.",
+        [AbsenceErrors.ToBeforeFrom.Code] = "Der letzte Tag darf nicht vor dem ersten Tag liegen.",
+        [AbsenceErrors.KindRequired.Code] = "Bitte wählen Sie die Art der Abwesenheit aus.",
+        [AbsenceErrors.NotFound.Code] = "Die Abwesenheit wurde nicht gefunden.",
     };
 
     /// <summary>

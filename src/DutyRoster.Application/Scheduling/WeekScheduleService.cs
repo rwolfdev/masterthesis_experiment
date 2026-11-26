@@ -1,4 +1,5 @@
 using DutyRoster.Application.Abstractions;
+using DutyRoster.Domain.Absences;
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Employees;
 using DutyRoster.Domain.Scheduling;
@@ -13,12 +14,14 @@ namespace DutyRoster.Application.Scheduling;
 /// <param name="assignments">The assignment repository.</param>
 /// <param name="employees">The employee repository.</param>
 /// <param name="shiftTypes">The shift type repository.</param>
+/// <param name="absences">The absence repository, used to mark absent employees in the week view.</param>
 /// <param name="unitOfWork">The unit of work that persists the changes.</param>
 /// <param name="timeProvider">The clock used to determine the current week.</param>
 public sealed class WeekScheduleService(
     IAssignmentRepository assignments,
     IEmployeeRepository employees,
     IShiftTypeRepository shiftTypes,
+    IAbsenceRepository absences,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -41,6 +44,7 @@ public sealed class WeekScheduleService(
         var weekAssignments = await assignments.GetByDateRangeAsync(week.Monday, week.Sunday, cancellationToken).ConfigureAwait(false);
         var allEmployees = await employees.GetAllAsync(cancellationToken).ConfigureAwait(false);
         var allShiftTypes = await shiftTypes.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        var weekAbsences = await absences.GetOverlappingAsync(week.Monday, week.Sunday, cancellationToken).ConfigureAwait(false);
 
         var employeeNames = allEmployees.ToDictionary(employee => employee.Id, employee => employee.Name);
         var rows = allShiftTypes
@@ -55,12 +59,15 @@ public sealed class WeekScheduleService(
                 ToAssignmentDtos(weekAssignments.Where(
                     assignment => assignment.ShiftTypeId == ShiftType.OnCallId && assignment.Date == day), employeeNames)))
             .ToList();
+        var absenceDays = week.Days
+            .Select(day => ToAbsenceDay(day, weekAbsences, employeeNames))
+            .ToList();
         var options = allEmployees
             .OrderBy(employee => employee.Name, StringComparer.InvariantCultureIgnoreCase)
             .Select(employee => new EmployeeOptionDto(employee.Id, employee.Name))
             .ToList();
 
-        return new WeekScheduleDto(week, week.Days, rows, onCallDays, options);
+        return new WeekScheduleDto(week, week.Days, rows, onCallDays, absenceDays, options);
     }
 
     /// <summary>
@@ -174,4 +181,17 @@ public sealed class WeekScheduleService(
                 assignment.Id, assignment.EmployeeId, employeeNames.GetValueOrDefault(assignment.EmployeeId, string.Empty)))
             .OrderBy(assignment => assignment.EmployeeName, StringComparer.InvariantCultureIgnoreCase)
             .ToList();
+
+    private static AbsenceDayDto ToAbsenceDay(
+        DateOnly day,
+        IReadOnlyList<Absence> weekAbsences,
+        Dictionary<Guid, string> employeeNames) =>
+        new(
+            day,
+            weekAbsences
+                .Where(absence => absence.Covers(day))
+                .Select(absence => new AbsentEmployeeDto(
+                    absence.EmployeeId, employeeNames.GetValueOrDefault(absence.EmployeeId, string.Empty), absence.Kind))
+                .OrderBy(absent => absent.EmployeeName, StringComparer.InvariantCultureIgnoreCase)
+                .ToList());
 }

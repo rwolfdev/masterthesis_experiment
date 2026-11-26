@@ -1,0 +1,9 @@
+@page "/Employees/{employeeId:guid}/Absences/Create"
+@model DutyRoster.Web.Pages.Employees.Absences.CreateModel
+@{
+    ViewData["Title"] = "Neue Abwesenheit";
+}
+
+<h1 class="mb-4 text-2xl font-bold">Neue Abwesenheit – @Model.EmployeeName</h1>
+
+<partial name="_AbsenceForm" model="Model" />

@@ -1,0 +1,20 @@
+@using DutyRoster.Web.Display
+@model DutyRoster.Application.Scheduling.WeekScheduleDto
+
+<tr>
+    <th class="align-top">Abwesend</th>
+    @foreach (var day in Model.AbsenceDays)
+    {
+        <td class="align-top" data-absence-date="@DateTexts.FormatIsoDate(day.Date)">
+            <ul class="flex flex-col gap-1">
+                @foreach (var absent in day.Employees)
+                {
+                    <li>
+                        <span>@absent.EmployeeName</span>
+                        <span class="badge badge-neutral badge-xs">@AbsenceKindTexts.For(absent.Kind)</span>
+                    </li>
+                }
+            </ul>
+        </td>
+    }
+</tr>

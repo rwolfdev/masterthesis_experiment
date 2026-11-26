@@ -1,20 +1,23 @@
+using DutyRoster.Domain.Absences;
 using DutyRoster.Domain.Scheduling;
 
 namespace DutyRoster.Application.Scheduling;
 
 /// <summary>
-/// Everything the week view shows for one ISO week (US-5, US-6).
+/// Everything the week view shows for one ISO week (US-5, US-6, US-7).
 /// </summary>
 /// <param name="Week">The shown week.</param>
 /// <param name="Days">The seven days from Monday to Sunday.</param>
 /// <param name="ShiftRows">One row per work shift type, sorted by start time and name.</param>
 /// <param name="OnCallDays">The on-call assignments of each day from Monday to Sunday (US-6).</param>
+/// <param name="AbsenceDays">The absent employees of each day from Monday to Sunday (US-7 AK 5).</param>
 /// <param name="Employees">The employees that can be assigned, sorted by name.</param>
 public sealed record WeekScheduleDto(
     IsoWeek Week,
     IReadOnlyList<DateOnly> Days,
     IReadOnlyList<ShiftRowDto> ShiftRows,
     IReadOnlyList<OnCallDayDto> OnCallDays,
+    IReadOnlyList<AbsenceDayDto> AbsenceDays,
     IReadOnlyList<EmployeeOptionDto> Employees)
 {
     /// <summary>
@@ -60,6 +63,21 @@ public sealed record ShiftCellDto(DateOnly Date, IReadOnlyList<AssignmentDto> As
 /// <param name="Date">The day.</param>
 /// <param name="Assignments">The on-call assignments of the day, sorted by employee name.</param>
 public sealed record OnCallDayDto(DateOnly Date, IReadOnlyList<AssignmentDto> Assignments);
+
+/// <summary>
+/// The absent employees of one day.
+/// </summary>
+/// <param name="Date">The day.</param>
+/// <param name="Employees">The employees absent on that day, sorted by name.</param>
+public sealed record AbsenceDayDto(DateOnly Date, IReadOnlyList<AbsentEmployeeDto> Employees);
+
+/// <summary>
+/// An employee who is absent on a day.
+/// </summary>
+/// <param name="EmployeeId">The id of the employee.</param>
+/// <param name="EmployeeName">The name of the employee.</param>
+/// <param name="Kind">The kind of the absence.</param>
+public sealed record AbsentEmployeeDto(Guid EmployeeId, string EmployeeName, AbsenceKind Kind);
 
 /// <summary>
 /// An assignment as shown in the week view.
