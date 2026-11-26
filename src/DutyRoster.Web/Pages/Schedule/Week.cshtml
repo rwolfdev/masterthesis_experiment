@@ -10,6 +10,7 @@
     <div>
         <h1 class="text-2xl font-bold">Dienstplan KW @schedule.Week.Number/@schedule.Week.Year</h1>
         <p class="text-base-content/70">@DateTexts.FormatDate(schedule.Week.Monday) – @DateTexts.FormatDate(schedule.Week.Sunday)</p>
+        <partial name="_ApprovalStatus" model="schedule" />
     </div>
     <nav class="flex flex-wrap items-end gap-2" aria-label="Wochennavigation">
         <a class="btn btn-sm" asp-page="/Schedule/Week" asp-route-year="@schedule.Previous.Year" asp-route-week="@schedule.Previous.Number">‹ Vorwoche</a>

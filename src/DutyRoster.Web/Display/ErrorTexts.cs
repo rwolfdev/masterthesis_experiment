@@ -38,6 +38,8 @@ public static class ErrorTexts
         [AbsenceErrors.ToBeforeFrom.Code] = "Der letzte Tag darf nicht vor dem ersten Tag liegen.",
         [AbsenceErrors.KindRequired.Code] = "Bitte wählen Sie die Art der Abwesenheit aus.",
         [AbsenceErrors.NotFound.Code] = "Die Abwesenheit wurde nicht gefunden.",
+        [WeekPlanErrors.HasViolations.Code] =
+            "Der Plan kann nicht freigegeben werden, weil er Regelverstöße oder Rufdienstlücken enthält.",
     };
 
     /// <summary>

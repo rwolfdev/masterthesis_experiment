@@ -1,3 +1,4 @@
+using DutyRoster.Application.Approval;
 using DutyRoster.Application.Scheduling;
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Scheduling;
@@ -8,11 +9,13 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace DutyRoster.Web.Pages.Schedule;
 
 /// <summary>
-/// The week view: shows one ISO week with its rule violations, navigates between weeks and assigns or removes
-/// work shifts and the on-call duty (US-5, US-6, US-8).
+/// The week view: shows one ISO week with its rule violations, understaffing and approval status, navigates
+/// between weeks, assigns or removes work shifts and the on-call duty, and approves the plan (US-5 to US-8,
+/// US-14, US-15).
 /// </summary>
 /// <param name="service">The week schedule use cases.</param>
-public sealed class WeekModel(WeekScheduleService service) : PageModel
+/// <param name="approval">The approval use case.</param>
+public sealed class WeekModel(WeekScheduleService service, ApprovalService approval) : PageModel
 {
     /// <summary>
     /// Gets the shown week schedule.
@@ -107,6 +110,23 @@ public sealed class WeekModel(WeekScheduleService service) : PageModel
     public async Task<IActionResult> OnPostRemoveAsync(int year, int week, Guid assignmentId, CancellationToken cancellationToken)
     {
         var result = await service.RemoveAsync(assignmentId, cancellationToken);
+        return RedirectAfter(result, year, week);
+    }
+
+    /// <summary>
+    /// Approves the plan of the shown week and shows the week again; if the plan has violations, the reason is
+    /// shown instead (US-15 AK 2).
+    /// </summary>
+    /// <param name="year">The ISO year of the shown week.</param>
+    /// <param name="week">The week number of the shown week.</param>
+    /// <param name="cancellationToken">A token that is canceled when the request is aborted.</param>
+    /// <returns>A redirect to the shown week.</returns>
+    public async Task<IActionResult> OnPostApproveAsync(int year, int week, CancellationToken cancellationToken)
+    {
+        var requested = IsoWeek.Create(year, week);
+        var result = requested.IsSuccess
+            ? await approval.ApproveAsync(requested.Value, cancellationToken)
+            : requested;
         return RedirectAfter(result, year, week);
     }
 

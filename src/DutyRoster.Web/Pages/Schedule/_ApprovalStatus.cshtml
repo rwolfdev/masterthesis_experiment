@@ -1,0 +1,26 @@
+@model DutyRoster.Application.Scheduling.WeekScheduleDto
+
+<div class="mt-2 flex flex-wrap items-center gap-2" data-approval-status="@(Model.IsApproved ? "approved" : "not-approved")">
+    @if (Model.IsApproved)
+    {
+        <span class="badge badge-success">✓ Freigegeben</span>
+    }
+    else
+    {
+        <span class="badge badge-neutral">Nicht freigegeben</span>
+        @if (Model.HasViolations)
+        {
+            @* The plan stays editable; it can be approved once the violations are resolved (US-15 AK 2, AK 4). *@
+            <button class="btn btn-primary btn-sm" type="button" disabled>Freigeben</button>
+            <span class="text-sm text-error">
+                Freigabe nicht möglich: Der Plan enthält Regelverstöße oder Rufdienstlücken (siehe Übersicht).
+            </span>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Approve" asp-route-year="@Model.Week.Year" asp-route-week="@Model.Week.Number">
+                <button class="btn btn-primary btn-sm" type="submit">Freigeben</button>
+            </form>
+        }
+    }
+</div>
