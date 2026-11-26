@@ -70,6 +70,20 @@ public sealed class RuleIntegrationTests : IDisposable
         Assert.DoesNotContain("Mindestruhezeit", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task GetWeek_ShiftLongerThanMaximumDailyWorkingTime_ShowsMaximumDailyWorkingTime()
+    {
+        using var client = _application.CreateClient();
+        var nightId = await WeekPageTests.CreateShiftTypeAsync(client, "Langer Nachtdienst", "19:30", "06:00");
+        var employeeId = await WeekPageTests.CreateEmployeeAsync(client, "Anna Berger");
+        (await WeekPageTests.AssignAsync(client, Week48, employeeId, nightId, "2026-11-29")).Dispose();
+
+        var html = await TestApplication.GetHtmlAsync(client, Week48);
+
+        Assert.Contains("⚠ Maximale Tagesarbeitszeit", WeekPageTests.Cell(html, nightId, "2026-11-29"), StringComparison.Ordinal);
+        Assert.Contains("<td>So 29.11.</td>", html, StringComparison.Ordinal);
+    }
+
     public void Dispose() => _application.Dispose();
 
     /// <summary>
