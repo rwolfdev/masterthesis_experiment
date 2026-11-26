@@ -7,8 +7,8 @@ using DutyRoster.Domain.ShiftTypes;
 namespace DutyRoster.Application.Scheduling;
 
 /// <summary>
-/// The use cases of the week view: load a week, assign a work shift and remove an assignment (US-5).
-/// Rule violations never prevent an assignment (product spec 3.4).
+/// The use cases of the week view: load a week, assign a work shift or the on-call duty and remove an
+/// assignment (US-5, US-6). Rule violations never prevent an assignment (product spec 3.4).
 /// </summary>
 /// <param name="assignments">The assignment repository.</param>
 /// <param name="employees">The employee repository.</param>
@@ -49,12 +49,18 @@ public sealed class WeekScheduleService(
             .ThenBy(shiftType => shiftType.Name, StringComparer.InvariantCultureIgnoreCase)
             .Select(shiftType => ToRow(shiftType, week, weekAssignments, employeeNames))
             .ToList();
+        var onCallDays = week.Days
+            .Select(day => new OnCallDayDto(
+                day,
+                ToAssignmentDtos(weekAssignments.Where(
+                    assignment => assignment.ShiftTypeId == ShiftType.OnCallId && assignment.Date == day), employeeNames)))
+            .ToList();
         var options = allEmployees
             .OrderBy(employee => employee.Name, StringComparer.InvariantCultureIgnoreCase)
             .Select(employee => new EmployeeOptionDto(employee.Id, employee.Name))
             .ToList();
 
-        return new WeekScheduleDto(week, week.Days, rows, options);
+        return new WeekScheduleDto(week, week.Days, rows, onCallDays, options);
     }
 
     /// <summary>
@@ -97,7 +103,28 @@ public sealed class WeekScheduleService(
     }
 
     /// <summary>
-    /// Removes an assignment.
+    /// Assigns an employee to the on-call duty of a day. The employee may also have a work shift that day (US-6 AK 2),
+    /// no qualification is required (AK 3), and several on-call assignments per day are allowed (A-10).
+    /// </summary>
+    /// <param name="employeeId">The id of the employee.</param>
+    /// <param name="date">The day.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The id of the new assignment, or <see cref="EmployeeErrors.NotFound"/>; then nothing is stored.</returns>
+    public async Task<Result<Guid>> AssignOnCallAsync(Guid employeeId, DateOnly date, CancellationToken cancellationToken = default)
+    {
+        if (await employees.GetByIdAsync(employeeId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return Result.Failure<Guid>(EmployeeErrors.NotFound);
+        }
+
+        var assignment = Assignment.Create(employeeId, ShiftType.OnCallId, date);
+        assignments.Add(assignment);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return Result.Success(assignment.Id);
+    }
+
+    /// <summary>
+    /// Removes an assignment of a work shift or of the on-call duty.
     /// </summary>
     /// <param name="assignmentId">The id of the assignment.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -124,12 +151,9 @@ public sealed class WeekScheduleService(
         var cells = week.Days
             .Select(day => new ShiftCellDto(
                 day,
-                weekAssignments
-                    .Where(assignment => assignment.ShiftTypeId == shiftType.Id && assignment.Date == day)
-                    .Select(assignment => new AssignmentDto(
-                        assignment.Id, assignment.EmployeeId, employeeNames.GetValueOrDefault(assignment.EmployeeId, string.Empty)))
-                    .OrderBy(assignment => assignment.EmployeeName, StringComparer.InvariantCultureIgnoreCase)
-                    .ToList()))
+                ToAssignmentDtos(
+                    weekAssignments.Where(assignment => assignment.ShiftTypeId == shiftType.Id && assignment.Date == day),
+                    employeeNames)))
             .ToList();
 
         return new ShiftRowDto(
@@ -141,4 +165,13 @@ public sealed class WeekScheduleService(
             shiftType.RequiredStaff!.Value,
             cells);
     }
+
+    private static List<AssignmentDto> ToAssignmentDtos(
+        IEnumerable<Assignment> dayAssignments,
+        Dictionary<Guid, string> employeeNames) =>
+        dayAssignments
+            .Select(assignment => new AssignmentDto(
+                assignment.Id, assignment.EmployeeId, employeeNames.GetValueOrDefault(assignment.EmployeeId, string.Empty)))
+            .OrderBy(assignment => assignment.EmployeeName, StringComparer.InvariantCultureIgnoreCase)
+            .ToList();
 }

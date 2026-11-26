@@ -3,16 +3,18 @@ using DutyRoster.Domain.Scheduling;
 namespace DutyRoster.Application.Scheduling;
 
 /// <summary>
-/// Everything the week view shows for one ISO week (US-5).
+/// Everything the week view shows for one ISO week (US-5, US-6).
 /// </summary>
 /// <param name="Week">The shown week.</param>
 /// <param name="Days">The seven days from Monday to Sunday.</param>
 /// <param name="ShiftRows">One row per work shift type, sorted by start time and name.</param>
+/// <param name="OnCallDays">The on-call assignments of each day from Monday to Sunday (US-6).</param>
 /// <param name="Employees">The employees that can be assigned, sorted by name.</param>
 public sealed record WeekScheduleDto(
     IsoWeek Week,
     IReadOnlyList<DateOnly> Days,
     IReadOnlyList<ShiftRowDto> ShiftRows,
+    IReadOnlyList<OnCallDayDto> OnCallDays,
     IReadOnlyList<EmployeeOptionDto> Employees)
 {
     /// <summary>
@@ -51,6 +53,13 @@ public sealed record ShiftRowDto(
 /// <param name="Date">The day the shifts begin on.</param>
 /// <param name="Assignments">The assignments of the cell, sorted by employee name.</param>
 public sealed record ShiftCellDto(DateOnly Date, IReadOnlyList<AssignmentDto> Assignments);
+
+/// <summary>
+/// The on-call duty of one day. Zero or several assignments are possible; the rule check reports them (A-10).
+/// </summary>
+/// <param name="Date">The day.</param>
+/// <param name="Assignments">The on-call assignments of the day, sorted by employee name.</param>
+public sealed record OnCallDayDto(DateOnly Date, IReadOnlyList<AssignmentDto> Assignments);
 
 /// <summary>
 /// An assignment as shown in the week view.
