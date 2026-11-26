@@ -1,0 +1,59 @@
+@page
+@model DutyRoster.Web.Pages.Employees.IndexModel
+@{
+    ViewData["Title"] = "Mitarbeitende";
+}
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-2xl font-bold">Mitarbeitende</h1>
+    <a class="btn btn-primary" asp-page="Create">Neue Person</a>
+</div>
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+        @if (Model.Employees.Count == 0)
+        {
+            <p>Es sind noch keine Mitarbeitenden vorhanden.</p>
+        }
+        else
+        {
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Qualifikationen</th>
+                            <th><span class="sr-only">Aktionen</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var employee in Model.Employees)
+                        {
+                            <tr>
+                                <td>@employee.Name</td>
+                                <td>
+                                    @if (employee.Qualifications.Count == 0)
+                                    {
+                                        <span class="text-base-content/60">keine</span>
+                                    }
+                                    else
+                                    {
+                                        <ul class="flex flex-wrap gap-1">
+                                            @foreach (var qualification in employee.Qualifications)
+                                            {
+                                                <li class="badge badge-outline">@qualification.Name</li>
+                                            }
+                                        </ul>
+                                    }
+                                </td>
+                                <td class="text-right">
+                                    <a class="btn btn-ghost btn-sm" asp-page="Edit" asp-route-id="@employee.Id">Bearbeiten</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

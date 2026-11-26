@@ -1,0 +1,37 @@
+@model DutyRoster.Web.Pages.Employees.EmployeeFormModel
+
+<div class="card bg-base-100 shadow-sm">
+    <form class="card-body" method="post">
+        <fieldset class="fieldset">
+            <label class="fieldset-label" asp-for="Name">Name</label>
+            <input class="input w-full max-w-md" asp-for="Name" autocomplete="off" />
+            <span class="text-error" asp-validation-for="Name"></span>
+        </fieldset>
+        <fieldset class="fieldset">
+            <legend class="fieldset-legend">Qualifikationen</legend>
+            @if (Model.Catalog.Count == 0)
+            {
+                <p>
+                    Es sind noch keine Qualifikationen vorhanden.
+                    <a class="link" asp-page="/Qualifications/Create">Qualifikation anlegen</a>
+                </p>
+            }
+            else
+            {
+                @foreach (var qualification in Model.Catalog)
+                {
+                    <label class="label">
+                        <input class="checkbox" type="checkbox" name="@nameof(Model.QualificationIds)"
+                               value="@qualification.Id" checked="@Model.QualificationIds.Contains(qualification.Id)" />
+                        @qualification.Name
+                    </label>
+                }
+            }
+            <span class="text-error" asp-validation-for="QualificationIds"></span>
+        </fieldset>
+        <div class="card-actions">
+            <button class="btn btn-primary" type="submit">Speichern</button>
+            <a class="btn btn-ghost" asp-page="Index">Abbrechen</a>
+        </div>
+    </form>
+</div>

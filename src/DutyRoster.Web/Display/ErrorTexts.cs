@@ -1,4 +1,5 @@
 using DutyRoster.Domain.Common;
+using DutyRoster.Domain.Employees;
 using DutyRoster.Domain.Qualifications;
 
 namespace DutyRoster.Web.Display;
@@ -15,6 +16,9 @@ public static class ErrorTexts
         [QualificationErrors.NameRequired.Code] = "Bitte geben Sie einen Namen ein.",
         [QualificationErrors.NameNotUnique.Code] = "Eine Qualifikation mit diesem Namen ist bereits vorhanden.",
         [QualificationErrors.NotFound.Code] = "Die Qualifikation wurde nicht gefunden.",
+        [EmployeeErrors.NameRequired.Code] = "Bitte geben Sie einen Namen ein.",
+        [EmployeeErrors.NotFound.Code] = "Die Person wurde nicht gefunden.",
+        [EmployeeErrors.QualificationNotFound.Code] = "Mindestens eine ausgewählte Qualifikation ist nicht vorhanden.",
     };
 
     /// <summary>
