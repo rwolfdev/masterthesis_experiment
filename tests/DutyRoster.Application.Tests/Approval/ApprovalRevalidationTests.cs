@@ -136,6 +136,21 @@ public sealed class ApprovalRevalidationTests
     }
 
     [Fact]
+    public async Task AssignAsync_ShortRestFromPreviousWeek_RevokesApprovalOfWeek()
+    {
+        var monday = new DateOnly(2026, 11, 23);
+        var previousSunday = new DateOnly(2026, 11, 22);
+        _context.Assignments.Seed(_paul, _early.Id, monday);
+        await ApproveAsync();
+        var longLate = _context.ShiftTypes.SeedWork("Spätdienst lang", new TimeOnly(14, 0), new TimeOnly(22, 0), 1);
+
+        // Sunday of the previous week ends at 22:00, Monday begins at 08:00: 10 h rest (A-4).
+        await _context.Schedule.AssignAsync(_paul, longLate.Id, previousSunday, Token);
+
+        Assert.False(await _context.IsApprovedAsync(Week48));
+    }
+
+    [Fact]
     public async Task RemoveAsync_ViolationResolvedAfterRevocation_StaysNotApproved()
     {
         await ApproveAsync();

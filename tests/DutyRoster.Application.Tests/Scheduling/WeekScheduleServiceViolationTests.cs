@@ -63,6 +63,18 @@ public sealed class WeekScheduleServiceViolationTests
     }
 
     [Fact]
+    public async Task GetWeekAsync_EmployeeRenamed_ReturnsNewNameInViolation()
+    {
+        var employee = _employees.Seed("Anna Berger");
+        _assignments.Seed(employee.Id, _early.Id, Monday);
+        employee.Rename("Anna Schmidt");
+
+        var week = await _service.GetWeekAsync(Week48, Token);
+
+        Assert.Equal(["Anna Schmidt"], Assert.Single(week.Violations).EmployeeNames);
+    }
+
+    [Fact]
     public async Task GetWeekAsync_SeveralViolations_ReturnsViolationsSortedByDay()
     {
         var employee = _employees.Seed("Anna Berger");
