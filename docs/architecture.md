@@ -180,6 +180,7 @@ ScheduleContext ──► ScheduleChecker ──► CheckResult
 - **Typen:** `DateOnly`/`TimeOnly` mit den Standardkonvertern des SQLite-Providers. Enums werden als Text gespeichert (lesbar, robust gegen Umsortierung).
 - **Indizes:** eindeutig auf `Qualifications.Name` und `ShiftTypes.Name` (Sortierung `NOCASE`, siehe Annahme AN-3); eindeutig auf `WeekPlans(Year, Number)`; `Assignments(Date)` und `Absences(EmployeeId, From, To)` für die Abfragen nach Zeitraum.
 - **Fremdschlüssel** ohne Kaskadenlöschung. Nur Abwesenheiten werden gelöscht, und sie haben keine abhängigen Daten.
+  - Ausnahme: `EmployeeQualifications` wird als Eigentum von `Employee` (`OwnsMany`) abgebildet; EF Core legt den Fremdschlüssel zu `Employees` deshalb mit Kaskade an. Da Mitarbeitende nicht gelöscht werden (K-10), wirkt sie nie. Der Fremdschlüssel zu `Qualifications` ist `Restrict`.
 - **Seed:** Der Rufdienst-Schichttyp wird über `HasData` mit fester Id und dem Namen „Rufdienst“ angelegt (K-7).
 - **Migrationen** liegen in Infrastructure und werden mit `dotnet ef` erzeugt. Beim Start wendet `Program.cs` sie mit `Database.MigrateAsync()` an (US-1 AK 4); danach folgt die Neubewertung (R-2).
   - `dotnet-ef` ist als lokales Tool in `dotnet-tools.json` eingetragen (`dotnet tool restore`).

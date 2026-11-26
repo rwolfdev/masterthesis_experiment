@@ -17,6 +17,20 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("DutyRoster.Domain.Employees.Employee", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Employees", (string)null);
+                });
+
             modelBuilder.Entity("DutyRoster.Domain.Qualifications.Qualification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -33,6 +47,35 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Qualifications", (string)null);
+                });
+
+            modelBuilder.Entity("DutyRoster.Domain.Employees.Employee", b =>
+                {
+                    b.OwnsMany("DutyRoster.Domain.Employees.EmployeeQualification", "Qualifications", b1 =>
+                        {
+                            b1.Property<Guid>("EmployeeId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("QualificationId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("EmployeeId", "QualificationId");
+
+                            b1.HasIndex("QualificationId");
+
+                            b1.ToTable("EmployeeQualifications", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("EmployeeId");
+
+                            b1.HasOne("DutyRoster.Domain.Qualifications.Qualification", null)
+                                .WithMany()
+                                .HasForeignKey("QualificationId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Qualifications");
                 });
 #pragma warning restore 612, 618
         }

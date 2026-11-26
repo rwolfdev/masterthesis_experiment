@@ -16,4 +16,9 @@ public static class EmployeeErrors
     /// No employee with the given id exists.
     /// </summary>
     public static readonly DomainError NotFound = new("Employee.NotFound");
+
+    /// <summary>
+    /// At least one of the qualifications to assign does not exist in the catalog.
+    /// </summary>
+    public static readonly DomainError QualificationNotFound = new("Employee.QualificationNotFound");
 }

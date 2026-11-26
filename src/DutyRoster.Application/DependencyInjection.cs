@@ -1,3 +1,4 @@
+using DutyRoster.Application.Employees;
 using DutyRoster.Application.Qualifications;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +19,7 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<QualificationService>();
+        services.AddScoped<EmployeeService>();
         return services;
     }
 }

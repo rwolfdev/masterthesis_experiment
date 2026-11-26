@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddDbContext<DutyRosterDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<DutyRosterDbContext>());
         services.AddScoped<IQualificationRepository, QualificationRepository>();
+        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         return services;
     }
 
