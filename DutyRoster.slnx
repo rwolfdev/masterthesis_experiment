@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DutyRoster.Domain/DutyRoster.Domain.csproj" />
+    <Project Path="src/DutyRoster.Application/DutyRoster.Application.csproj" />
+    <Project Path="src/DutyRoster.Infrastructure/DutyRoster.Infrastructure.csproj" />
+    <Project Path="src/DutyRoster.Web/DutyRoster.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DutyRoster.Domain.Tests/DutyRoster.Domain.Tests.csproj" />
+    <Project Path="tests/DutyRoster.Application.Tests/DutyRoster.Application.Tests.csproj" />
+    <Project Path="tests/DutyRoster.Infrastructure.Tests/DutyRoster.Infrastructure.Tests.csproj" />
+    <Project Path="tests/DutyRoster.Web.Tests/DutyRoster.Web.Tests.csproj" />
+  </Folder>
+</Solution>

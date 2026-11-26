@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# DutyRoster: generated Tailwind output (built by the Web project) and local database
+src/DutyRoster.Web/wwwroot/css/site.css
+src/DutyRoster.Web/App_Data/

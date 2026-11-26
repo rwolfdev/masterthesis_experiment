@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DutyRoster.Application\DutyRoster.Application.csproj" />
+    <ProjectReference Include="..\DutyRoster.Domain\DutyRoster.Domain.csproj" />
+    <ProjectReference Include="..\DutyRoster.Infrastructure\DutyRoster.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- Tailwind CLI build (see docs/architecture.md, section 7). Runs npm only when the inputs changed. -->
+  <PropertyGroup>
+    <TailwindInput>Styles/site.css</TailwindInput>
+    <TailwindOutput>wwwroot/css/site.css</TailwindOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <TailwindSource Include="$(TailwindInput);Pages/**/*.cshtml;package.json;package-lock.json" />
+    <Content Remove="package.json;package-lock.json" />
+    <None Include="package.json;package-lock.json" />
+  </ItemGroup>
+
+  <Target Name="NpmInstall" BeforeTargets="TailwindBuild" Condition="!Exists('node_modules')">
+    <Exec Command="npm ci" />
+  </Target>
+
+  <Target Name="TailwindBuild" BeforeTargets="BeforeBuild" Inputs="@(TailwindSource)" Outputs="$(TailwindOutput)">
+    <Exec Command="npm run build:css" />
+    <!-- On a fresh clone the output did not exist at evaluation time, so it is added to Content explicitly. -->
+    <ItemGroup>
+      <Content Include="$(TailwindOutput)" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+
+</Project>
