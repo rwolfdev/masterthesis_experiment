@@ -1,0 +1,94 @@
+@using DutyRoster.Web.Display
+@model DutyRoster.Web.Pages.Schedule.WeekModel
+@{
+    var schedule = Model.Schedule;
+}
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body overflow-x-auto p-2">
+        @if (schedule.ShiftRows.Count > 0 && schedule.Employees.Count == 0)
+        {
+            <p class="p-2">
+                Es sind noch keine Mitarbeitenden vorhanden.
+                <a class="link" asp-page="/Employees/Create">Person anlegen</a>
+            </p>
+        }
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Schicht</th>
+                    @foreach (var day in schedule.Days)
+                    {
+                        <th>@DateTexts.FormatDay(day)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (schedule.ShiftRows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8">
+                            Es sind noch keine Schichttypen vorhanden.
+                            <a class="link" asp-page="/ShiftTypes/Create">Schichttyp anlegen</a>
+                        </td>
+                    </tr>
+                }
+                @foreach (var row in schedule.ShiftRows)
+                {
+                    <tr>
+                        <th class="align-top">
+                            <div>@row.Name</div>
+                            <div class="text-xs font-normal text-base-content/70">
+                                @TimeTexts.FormatTime(row.Start)–@TimeTexts.FormatTime(row.End)
+                            </div>
+                            @if (row.CrossesMidnight)
+                            {
+                                <span class="badge badge-ghost badge-xs">über Mitternacht</span>
+                            }
+                        </th>
+                        @foreach (var cell in row.Cells)
+                        {
+                            <td class="min-w-32 align-top" data-shift="@row.ShiftTypeId" data-date="@DateTexts.FormatIsoDate(cell.Date)">
+                                <ul class="mb-1 flex flex-col gap-1">
+                                    @foreach (var assignment in cell.Assignments)
+                                    {
+                                        <li class="flex items-center justify-between gap-1">
+                                            <span>@assignment.EmployeeName</span>
+                                            <form method="post" asp-page-handler="Remove"
+                                                  asp-route-year="@schedule.Week.Year" asp-route-week="@schedule.Week.Number">
+                                                <input type="hidden" name="assignmentId" value="@assignment.Id" />
+                                                <button class="btn btn-ghost btn-xs" type="submit"
+                                                        aria-label="Zuweisung von @assignment.EmployeeName entfernen">✕</button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                                @if (schedule.Employees.Count > 0)
+                                {
+                                    @* Works without JavaScript; Alpine only closes the menu on an outside click. *@
+                                    <details class="dropdown" x-data x-on:click.outside="$el.open = false">
+                                        <summary class="btn btn-ghost btn-xs">+ Zuweisen</summary>
+                                        <form class="dropdown-content z-10 flex w-56 flex-col gap-2 rounded-box bg-base-100 p-2 shadow"
+                                              method="post" asp-page-handler="Assign"
+                                              asp-route-year="@schedule.Week.Year" asp-route-week="@schedule.Week.Number">
+                                            <input type="hidden" name="shiftTypeId" value="@row.ShiftTypeId" />
+                                            <input type="hidden" name="date" value="@DateTexts.FormatIsoDate(cell.Date)" />
+                                            <label class="fieldset-label text-xs" for="employee-@row.ShiftTypeId-@DateTexts.FormatIsoDate(cell.Date)">Person</label>
+                                            <select class="select select-sm" id="employee-@row.ShiftTypeId-@DateTexts.FormatIsoDate(cell.Date)" name="employeeId" required>
+                                                @foreach (var employee in schedule.Employees)
+                                                {
+                                                    <option value="@employee.Id">@employee.Name</option>
+                                                }
+                                            </select>
+                                            <button class="btn btn-primary btn-sm" type="submit">Zuweisen</button>
+                                        </form>
+                                    </details>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

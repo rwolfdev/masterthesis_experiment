@@ -1,6 +1,7 @@
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Employees;
 using DutyRoster.Domain.Qualifications;
+using DutyRoster.Domain.Scheduling;
 using DutyRoster.Domain.ShiftTypes;
 
 namespace DutyRoster.Web.Display;
@@ -28,6 +29,9 @@ public static class ErrorTexts
         [ShiftTypeErrors.RequiredStaffInvalid.Code] = "Bitte geben Sie als Personalbedarf eine ganze Zahl ab 1 ein.",
         [ShiftTypeErrors.OnCallNotEditable.Code] = "Der Rufdienst ist systemseitig vorgegeben und kann nicht bearbeitet werden.",
         [ShiftTypeErrors.NotFound.Code] = "Der Schichttyp wurde nicht gefunden.",
+        [AssignmentErrors.NotFound.Code] = "Die Zuweisung wurde nicht gefunden.",
+        [AssignmentErrors.WorkShiftRequired.Code] = "Bitte wählen Sie eine Arbeitsschicht aus.",
+        [IsoWeekErrors.Invalid.Code] = "Diese Kalenderwoche gibt es nicht.",
     };
 
     /// <summary>

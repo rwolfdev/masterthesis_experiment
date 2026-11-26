@@ -1,0 +1,38 @@
+@page "/Schedule/{year:int?}/{week:int?}"
+@using DutyRoster.Web.Display
+@model DutyRoster.Web.Pages.Schedule.WeekModel
+@{
+    var schedule = Model.Schedule;
+    ViewData["Title"] = $"Dienstplan KW {schedule.Week.Number}/{schedule.Week.Year}";
+}
+
+<div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-2xl font-bold">Dienstplan KW @schedule.Week.Number/@schedule.Week.Year</h1>
+        <p class="text-base-content/70">@DateTexts.FormatDate(schedule.Week.Monday) – @DateTexts.FormatDate(schedule.Week.Sunday)</p>
+    </div>
+    <nav class="flex flex-wrap items-end gap-2" aria-label="Wochennavigation">
+        <a class="btn btn-sm" asp-page="/Schedule/Week" asp-route-year="@schedule.Previous.Year" asp-route-week="@schedule.Previous.Number">‹ Vorwoche</a>
+        @* A plain address, because route links would reuse the year and week of the shown page. *@
+        <a class="btn btn-sm" href="/Schedule">Aktuelle Woche</a>
+        <a class="btn btn-sm" asp-page="/Schedule/Week" asp-route-year="@schedule.Next.Year" asp-route-week="@schedule.Next.Number">Folgewoche ›</a>
+        <form class="flex items-end gap-2" method="get" action="/Schedule">
+            <label class="fieldset-label flex flex-col items-start text-xs">
+                Jahr
+                <input class="input input-sm w-24" type="number" name="year" value="@schedule.Week.Year" min="1" max="9998" required />
+            </label>
+            <label class="fieldset-label flex flex-col items-start text-xs">
+                KW
+                <input class="input input-sm w-20" type="number" name="week" value="@schedule.Week.Number" min="1" max="53" required />
+            </label>
+            <button class="btn btn-sm" type="submit">Anzeigen</button>
+        </form>
+    </nav>
+</div>
+
+@foreach (var message in new[] { Model.InvalidWeekMessage, Model.ErrorMessage }.Where(text => text is not null))
+{
+    <div class="alert alert-error mb-4" role="alert">@message</div>
+}
+
+<partial name="_WeekGrid" model="Model" />
