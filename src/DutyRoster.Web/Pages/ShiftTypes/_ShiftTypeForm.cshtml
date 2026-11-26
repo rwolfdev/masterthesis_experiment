@@ -1,0 +1,33 @@
+@model DutyRoster.Web.Pages.ShiftTypes.ShiftTypeFormModel
+
+<div class="card bg-base-100 shadow-sm">
+    <form class="card-body" method="post">
+        <fieldset class="fieldset">
+            <label class="fieldset-label" asp-for="Name">Name</label>
+            <input class="input w-full max-w-md" asp-for="Name" autocomplete="off" />
+            <span class="text-error" asp-validation-for="Name"></span>
+        </fieldset>
+        <div class="flex flex-wrap gap-4">
+            <fieldset class="fieldset">
+                <label class="fieldset-label" asp-for="Start">Beginn</label>
+                <input class="input" asp-for="Start" type="time" asp-format="{0:HH:mm}" />
+                <span class="text-error" asp-validation-for="Start"></span>
+            </fieldset>
+            <fieldset class="fieldset">
+                <label class="fieldset-label" asp-for="End">Ende</label>
+                <input class="input" asp-for="End" type="time" asp-format="{0:HH:mm}" />
+                <span class="text-error" asp-validation-for="End"></span>
+            </fieldset>
+        </div>
+        <p class="text-sm text-base-content/70">Liegt das Ende vor dem Beginn, endet die Schicht am Folgetag (über Mitternacht).</p>
+        <fieldset class="fieldset">
+            <label class="fieldset-label" asp-for="RequiredStaff">Personalbedarf je Tag</label>
+            <input class="input w-32" asp-for="RequiredStaff" type="number" min="1" step="1" />
+            <span class="text-error" asp-validation-for="RequiredStaff"></span>
+        </fieldset>
+        <div class="card-actions">
+            <button class="btn btn-primary" type="submit">Speichern</button>
+            <a class="btn btn-ghost" asp-page="Index">Abbrechen</a>
+        </div>
+    </form>
+</div>

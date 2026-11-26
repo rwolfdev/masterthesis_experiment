@@ -1,6 +1,7 @@
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Employees;
 using DutyRoster.Domain.Qualifications;
+using DutyRoster.Domain.ShiftTypes;
 
 namespace DutyRoster.Web.Display;
 
@@ -19,6 +20,14 @@ public static class ErrorTexts
         [EmployeeErrors.NameRequired.Code] = "Bitte geben Sie einen Namen ein.",
         [EmployeeErrors.NotFound.Code] = "Die Person wurde nicht gefunden.",
         [EmployeeErrors.QualificationNotFound.Code] = "Mindestens eine ausgewählte Qualifikation ist nicht vorhanden.",
+        [ShiftTypeErrors.NameRequired.Code] = "Bitte geben Sie einen Namen ein.",
+        [ShiftTypeErrors.NameNotUnique.Code] = "Ein Schichttyp mit diesem Namen ist bereits vorhanden.",
+        [ShiftTypeErrors.StartRequired.Code] = "Bitte geben Sie einen Beginn ein.",
+        [ShiftTypeErrors.EndRequired.Code] = "Bitte geben Sie ein Ende ein.",
+        [ShiftTypeErrors.StartEqualsEnd.Code] = "Beginn und Ende dürfen nicht gleich sein.",
+        [ShiftTypeErrors.RequiredStaffInvalid.Code] = "Bitte geben Sie als Personalbedarf eine ganze Zahl ab 1 ein.",
+        [ShiftTypeErrors.OnCallNotEditable.Code] = "Der Rufdienst ist systemseitig vorgegeben und kann nicht bearbeitet werden.",
+        [ShiftTypeErrors.NotFound.Code] = "Der Schichttyp wurde nicht gefunden.",
     };
 
     /// <summary>

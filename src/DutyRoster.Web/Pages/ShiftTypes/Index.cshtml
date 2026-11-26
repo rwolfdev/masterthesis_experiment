@@ -1,0 +1,62 @@
+@page
+@using DutyRoster.Web.Display
+@model DutyRoster.Web.Pages.ShiftTypes.IndexModel
+@{
+    ViewData["Title"] = "Schichttypen";
+}
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-2xl font-bold">Schichttypen</h1>
+    <a class="btn btn-primary" asp-page="Create">Neuer Schichttyp</a>
+</div>
+
+<div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Beginn</th>
+                        <th>Ende</th>
+                        <th>Dauer</th>
+                        <th>Personalbedarf</th>
+                        <th><span class="sr-only">Aktionen</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var shiftType in Model.ShiftTypes)
+                    {
+                        <tr>
+                            <td>@shiftType.Name</td>
+                            @if (shiftType.IsOnCall)
+                            {
+                                <td colspan="4">
+                                    <span class="badge badge-info">ganztägig</span>
+                                    <span class="text-sm text-base-content/70">systemseitig vorgegeben, ohne Uhrzeiten</span>
+                                </td>
+                                <td></td>
+                            }
+                            else
+                            {
+                                <td>@TimeTexts.FormatTime(shiftType.Start!.Value)</td>
+                                <td>
+                                    @TimeTexts.FormatTime(shiftType.End!.Value)
+                                    @if (shiftType.CrossesMidnight)
+                                    {
+                                        <span class="badge badge-ghost badge-sm">über Mitternacht</span>
+                                    }
+                                </td>
+                                <td>@TimeTexts.FormatDuration(shiftType.Duration)</td>
+                                <td>@shiftType.RequiredStaff</td>
+                                <td class="text-right">
+                                    <a class="btn btn-ghost btn-sm" asp-page="Edit" asp-route-id="@shiftType.Id">Bearbeiten</a>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
