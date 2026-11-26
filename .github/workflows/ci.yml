@@ -123,7 +123,22 @@ jobs:
           name: DutyRoster-${{ steps.version.outputs.version }}-win-x64
           path: ${{ steps.version.outputs.archive }}
 
-      - name: Create GitHub release
+      # A release for the tag may already exist (created on GitHub); then only the archive is attached.
+      # The existing tags are read via the API, because a failing "gh release view" would write to
+      # stderr and abort the step under Windows PowerShell.
+      - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME ${{ steps.version.outputs.archive }} --title "DutyRoster $env:GITHUB_REF_NAME" --generate-notes --verify-tag
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $archive = '${{ steps.version.outputs.archive }}'
+          $existingTags = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($existingTags -contains $tag) {
+            Write-Host "Release $tag exists, attaching $archive."
+            gh release upload $tag $archive --clobber
+          }
+          else {
+            Write-Host "Creating release $tag."
+            gh release create $tag $archive --title "DutyRoster $tag" --generate-notes --verify-tag
+          }

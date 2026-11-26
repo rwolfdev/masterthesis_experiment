@@ -46,16 +46,20 @@ Für Application gilt dasselbe mit den entsprechenden Namen. Vor einer erneuten 
    - die Schichttypenliste zeigt den Rufdienst, d. h. die Datenbank wurde über die Migrationen angelegt,
    - `site.css` (Tailwind) und `alpine.min.js` werden mit Inhalt ausgeliefert,
    - `App_Data/DutyRoster.db` wurde angelegt.
-5. Das ZIP wird als Workflow-Artefakt hochgeladen und an ein GitHub-Release zum Tag angehängt. Die Release-Notizen werden aus den Commits erzeugt.
+5. Das ZIP wird als Workflow-Artefakt hochgeladen und an das GitHub-Release zum Tag angehängt. Gibt es zum Tag noch kein Release, legt die Pipeline es an und erzeugt die Release-Notizen aus den Commits. Besteht es bereits, z. B. weil es auf GitHub angelegt wurde, hängt sie nur das ZIP an; ein gleichnamiges ZIP wird ersetzt.
 
 Ein Release wird nur erstellt, wenn `quality` und der Smoke-Test erfolgreich sind.
 
 ## 5. Release erstellen
 
+Entweder per Tag:
+
 ```powershell
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+oder auf GitHub über „Draft a new release“ mit einem neuen Tag `v*.*.*`. In beiden Fällen startet die Pipeline und hängt das ZIP an das Release an.
 
 ## 6. Anwendung aus dem Artefakt betreiben
 
