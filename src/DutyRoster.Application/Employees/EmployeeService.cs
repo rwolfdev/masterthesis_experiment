@@ -1,4 +1,5 @@
 using DutyRoster.Application.Abstractions;
+using DutyRoster.Application.Approval;
 using DutyRoster.Application.Qualifications;
 using DutyRoster.Domain.Common;
 using DutyRoster.Domain.Employees;
@@ -12,11 +13,16 @@ namespace DutyRoster.Application.Employees;
 /// </summary>
 /// <param name="employees">The employee repository.</param>
 /// <param name="qualifications">The qualification repository, used to check and resolve assigned qualifications.</param>
-/// <param name="unitOfWork">The unit of work that persists the changes.</param>
+/// <param name="unitOfWork">The unit of work that persists a new employee, who has no assignments yet.</param>
+/// <param name="revalidator">
+/// Saves a changed employee and re-evaluates the approved plans, which can lose their approval by changed
+/// qualifications (R-19, CR-8).
+/// </param>
 public sealed class EmployeeService(
     IEmployeeRepository employees,
     IQualificationRepository qualifications,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ApprovalRevalidator revalidator)
 {
     /// <summary>
     /// Lists all employees with their qualifications, sorted by name.
@@ -123,7 +129,7 @@ public sealed class EmployeeService(
         }
 
         employee.SetQualifications(qualificationIds);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 

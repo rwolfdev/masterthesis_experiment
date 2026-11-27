@@ -85,7 +85,40 @@ public sealed class WeekScheduleService(
             .Select(violation => ToViolationDto(violation, employeeNames))
             .ToList();
 
-        return new WeekScheduleDto(week, week.Days, rows, onCallDays, absenceDays, options, violations, plan?.IsApproved ?? false);
+        return new WeekScheduleDto(
+            week,
+            week.Days,
+            rows,
+            onCallDays,
+            absenceDays,
+            options,
+            violations,
+            plan?.IsApproved ?? false,
+            plan?.AllowsQualificationShortfall ?? false);
+    }
+
+    /// <summary>
+    /// Sets or clears the setting "allow missing qualifications" of a week (US-18 AK 5, CR-7). The plan is created
+    /// if it does not exist yet (R-17). The approved plans are re-evaluated, so clearing the setting revokes the
+    /// approval of a plan with missing qualifications (CR-8); the approval is never granted here.
+    /// </summary>
+    /// <param name="week">The week.</param>
+    /// <param name="allowed">Whether missing qualifications are allowed in the week.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A task that completes when the setting is stored.</returns>
+    public async Task SetQualificationShortfallAllowedAsync(IsoWeek week, bool allowed, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(week);
+
+        var plan = await weekPlans.GetByWeekAsync(week, cancellationToken).ConfigureAwait(false);
+        if (plan is null)
+        {
+            plan = WeekPlan.Create(week);
+            weekPlans.Add(plan);
+        }
+
+        plan.SetQualificationShortfallAllowed(allowed);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

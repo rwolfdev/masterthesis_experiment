@@ -33,8 +33,8 @@ internal sealed class WeekPlanConfiguration : IEntityTypeConfiguration<WeekPlan>
         builder.Property<int>(NumberField).HasColumnName("Number").IsRequired();
         builder.Property(plan => plan.IsApproved).IsRequired();
 
-        // Not persisted yet; the column follows with T-18-2 (R-17).
-        builder.Ignore(plan => plan.AllowsQualificationShortfall);
+        // Existing plans get false from the migration: they do not allow missing qualifications (R-17).
+        builder.Property(plan => plan.AllowsQualificationShortfall).IsRequired();
 
         // One plan per week (K-6).
         builder.HasIndex(YearField, NumberField).IsUnique();

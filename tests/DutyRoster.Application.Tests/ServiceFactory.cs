@@ -1,6 +1,7 @@
 using DutyRoster.Application.Absences;
 using DutyRoster.Application.Abstractions;
 using DutyRoster.Application.Approval;
+using DutyRoster.Application.Employees;
 using DutyRoster.Application.ShiftTypes;
 using DutyRoster.Application.Tests.Fakes;
 using DutyRoster.Application.Tests.Scheduling;
@@ -22,7 +23,11 @@ internal static class ServiceFactory
 
     public static ShiftTypeService CreateShiftTypeService(
         IShiftTypeRepository shiftTypes, IQualificationRepository qualifications, FakeUnitOfWork unitOfWork) =>
-        new(shiftTypes, qualifications, unitOfWork, CreateRevalidator(unitOfWork, shiftTypes: shiftTypes));
+        new(shiftTypes, qualifications, CreateRevalidator(unitOfWork, shiftTypes: shiftTypes));
+
+    public static EmployeeService CreateEmployeeService(
+        IEmployeeRepository employees, IQualificationRepository qualifications, FakeUnitOfWork unitOfWork) =>
+        new(employees, qualifications, unitOfWork, CreateRevalidator(unitOfWork));
 
     private static ApprovalRevalidator CreateRevalidator(
         FakeUnitOfWork unitOfWork, IShiftTypeRepository? shiftTypes = null, IAbsenceRepository? absences = null)

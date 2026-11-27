@@ -15,6 +15,7 @@ namespace DutyRoster.Application.Scheduling;
 /// <param name="Employees">The employees that can be assigned, sorted by name.</param>
 /// <param name="Violations">The rule violations related to the week, sorted by day and rule (US-8).</param>
 /// <param name="IsApproved">Whether the plan of the week is approved (US-15).</param>
+/// <param name="AllowsQualificationShortfall">Whether the week allows missing qualifications (US-18, CR-7).</param>
 public sealed record WeekScheduleDto(
     IsoWeek Week,
     IReadOnlyList<DateOnly> Days,
@@ -23,7 +24,8 @@ public sealed record WeekScheduleDto(
     IReadOnlyList<AbsenceDayDto> AbsenceDays,
     IReadOnlyList<EmployeeOptionDto> Employees,
     IReadOnlyList<ViolationDto> Violations,
-    bool IsApproved)
+    bool IsApproved,
+    bool AllowsQualificationShortfall)
 {
     /// <summary>
     /// Gets the week before the shown week.
@@ -45,6 +47,18 @@ public sealed record WeekScheduleDto(
     /// </summary>
     public bool HasQualificationShortfalls =>
         ShiftRows.Any(row => row.Cells.Any(cell => cell.QualificationShortfalls.Count > 0));
+
+    /// <summary>
+    /// Gets a value indicating whether missing qualifications prevent the approval, because the week does not
+    /// allow them (US-18 AK 1).
+    /// </summary>
+    public bool HasBlockingQualificationShortfalls => HasQualificationShortfalls && !AllowsQualificationShortfall;
+
+    /// <summary>
+    /// Gets a value indicating whether the plan can be approved with its current check result (US-15, US-18).
+    /// The approval use case decides again when it is called.
+    /// </summary>
+    public bool CanApprove => !HasViolations && !HasBlockingQualificationShortfalls;
 
     /// <summary>
     /// Determines whether an assignment is involved in at least one violation and has to be marked.

@@ -15,7 +15,7 @@ public sealed class EmployeeServiceTests
     {
         _qualifications = new InMemoryQualificationRepository(_unitOfWork);
         _employees = new InMemoryEmployeeRepository(_unitOfWork);
-        _service = new EmployeeService(_employees, _qualifications, _unitOfWork);
+        _service = ServiceFactory.CreateEmployeeService(_employees, _qualifications, _unitOfWork);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

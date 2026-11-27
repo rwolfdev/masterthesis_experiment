@@ -15,12 +15,16 @@ namespace DutyRoster.Application.Approval;
 public sealed class ApprovalService(IWeekPlanRepository weekPlans, WeekCheckService weekCheck, IUnitOfWork unitOfWork)
 {
     /// <summary>
-    /// Approves the plan of a week if its current check result has no violation and no on-call gap.
-    /// Understaffing does not prevent the approval (US-15 AK 3).
+    /// Approves the plan of a week if its current check result has no violation and no on-call gap and, unless the
+    /// week allows it, no missing qualification (US-18, R-18). Understaffing does not prevent the approval
+    /// (US-15 AK 3).
     /// </summary>
     /// <param name="week">The week.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>Success, or <see cref="WeekPlanErrors.HasViolations"/>; then nothing is stored.</returns>
+    /// <returns>
+    /// Success, or <see cref="WeekPlanErrors.HasViolations"/> or <see cref="WeekPlanErrors.HasQualificationShortfalls"/>;
+    /// then nothing is stored.
+    /// </returns>
     public async Task<Result> ApproveAsync(IsoWeek week, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(week);

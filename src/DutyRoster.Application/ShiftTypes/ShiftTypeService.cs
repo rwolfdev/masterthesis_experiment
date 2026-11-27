@@ -13,15 +13,14 @@ namespace DutyRoster.Application.ShiftTypes;
 /// </summary>
 /// <param name="shiftTypes">The shift type repository.</param>
 /// <param name="qualifications">The qualification repository, used to check and resolve required qualifications.</param>
-/// <param name="unitOfWork">The unit of work that persists the changes.</param>
 /// <param name="revalidator">
-/// Saves a changed shift type and re-evaluates the approved plans, which can lose their approval by changed
-/// times (A-9, K-9). A new shift type has no assignments and cannot cause a violation.
+/// Saves a new or changed shift type and re-evaluates the approved plans, which can lose their approval by changed
+/// times (A-9, K-9) or by qualification requirements; a new shift type with requirements has missing
+/// qualifications on every day (R-19, CR-8).
 /// </param>
 public sealed class ShiftTypeService(
     IShiftTypeRepository shiftTypes,
     IQualificationRepository qualifications,
-    IUnitOfWork unitOfWork,
     ApprovalRevalidator revalidator)
 {
     /// <summary>
@@ -121,7 +120,7 @@ public sealed class ShiftTypeService(
         }
 
         shiftTypes.Add(shiftType);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await revalidator.SaveChangesAndRevalidateAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(shiftType.Id);
     }
 
