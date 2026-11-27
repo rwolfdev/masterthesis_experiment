@@ -29,6 +29,7 @@ internal static class ServiceFactory
     {
         var weekCheck = WeekScheduleServiceFactory.CreateWeekCheck(
             new InMemoryAssignmentRepository(unitOfWork),
+            new InMemoryEmployeeRepository(unitOfWork),
             shiftTypes ?? new InMemoryShiftTypeRepository(unitOfWork),
             absences ?? new InMemoryAbsenceRepository(unitOfWork));
         return new ApprovalRevalidator(new InMemoryWeekPlanRepository(unitOfWork), weekCheck, unitOfWork);

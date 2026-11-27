@@ -15,6 +15,7 @@ namespace DutyRoster.Application.Scheduling;
 /// </summary>
 /// <param name="assignments">The assignment repository.</param>
 /// <param name="employees">The employee repository.</param>
+/// <param name="qualifications">The qualification repository, used to name missing qualifications (CR-6).</param>
 /// <param name="shiftTypes">The shift type repository.</param>
 /// <param name="absences">The absence repository, used to mark absent employees in the week view.</param>
 /// <param name="weekPlans">The week plan repository, used to show the approval status (US-15).</param>
@@ -24,6 +25,7 @@ namespace DutyRoster.Application.Scheduling;
 public sealed class WeekScheduleService(
     IAssignmentRepository assignments,
     IEmployeeRepository employees,
+    IQualificationRepository qualifications,
     IShiftTypeRepository shiftTypes,
     IAbsenceRepository absences,
     IWeekPlanRepository weekPlans,
@@ -55,13 +57,15 @@ public sealed class WeekScheduleService(
         var weekAbsences = await absences.GetOverlappingAsync(week.Monday, week.Sunday, cancellationToken).ConfigureAwait(false);
         var checkResult = await weekCheck.CheckWeekAsync(week, cancellationToken).ConfigureAwait(false);
         var plan = await weekPlans.GetByWeekAsync(week, cancellationToken).ConfigureAwait(false);
+        var catalog = await qualifications.GetAllAsync(cancellationToken).ConfigureAwait(false);
 
         var employeeNames = allEmployees.ToDictionary(employee => employee.Id, employee => employee.Name);
+        var qualificationNames = catalog.ToDictionary(qualification => qualification.Id, qualification => qualification.Name);
         var rows = allShiftTypes
             .Where(shiftType => !shiftType.IsOnCall)
             .OrderBy(shiftType => shiftType.Start)
             .ThenBy(shiftType => shiftType.Name, StringComparer.InvariantCultureIgnoreCase)
-            .Select(shiftType => ToRow(shiftType, week, weekAssignments, employeeNames, checkResult.Shortfalls))
+            .Select(shiftType => ToRow(shiftType, week, weekAssignments, employeeNames, checkResult, qualificationNames))
             .ToList();
         var onCallDays = week.Days
             .Select(day => new OnCallDayDto(
@@ -168,7 +172,8 @@ public sealed class WeekScheduleService(
         IsoWeek week,
         IReadOnlyList<Assignment> weekAssignments,
         Dictionary<Guid, string> employeeNames,
-        IReadOnlyList<StaffingShortfall> shortfalls)
+        CheckResult checkResult,
+        Dictionary<Guid, string> qualificationNames)
     {
         var cells = week.Days
             .Select(day => new ShiftCellDto(
@@ -176,10 +181,14 @@ public sealed class WeekScheduleService(
                 ToAssignmentDtos(
                     weekAssignments.Where(assignment => assignment.ShiftTypeId == shiftType.Id && assignment.Date == day),
                     employeeNames),
-                shortfalls
+                checkResult.Shortfalls
                     .Where(shortfall => shortfall.ShiftTypeId == shiftType.Id && shortfall.Date == day)
                     .Select(shortfall => new ShortfallDto(shortfall.Actual, shortfall.Required))
-                    .SingleOrDefault()))
+                    .SingleOrDefault(),
+                ToQualificationShortfallDtos(
+                    checkResult.QualificationShortfalls.Where(
+                        shortfall => shortfall.ShiftTypeId == shiftType.Id && shortfall.Date == day),
+                    qualificationNames)))
             .ToList();
 
         return new ShiftRowDto(
@@ -199,6 +208,18 @@ public sealed class WeekScheduleService(
             .Select(assignment => new AssignmentDto(
                 assignment.Id, assignment.EmployeeId, employeeNames.GetValueOrDefault(assignment.EmployeeId, string.Empty)))
             .OrderBy(assignment => assignment.EmployeeName, StringComparer.InvariantCultureIgnoreCase)
+            .ToList();
+
+    private static List<QualificationShortfallDto> ToQualificationShortfallDtos(
+        IEnumerable<QualificationShortfall> cellShortfalls,
+        Dictionary<Guid, string> qualificationNames) =>
+        cellShortfalls
+            .Select(shortfall => new QualificationShortfallDto(
+                shortfall.QualificationId,
+                qualificationNames.GetValueOrDefault(shortfall.QualificationId, string.Empty),
+                shortfall.Actual,
+                shortfall.Required))
+            .OrderBy(shortfall => shortfall.QualificationName, StringComparer.InvariantCultureIgnoreCase)
             .ToList();
 
     private static ViolationDto ToViolationDto(Violation violation, Dictionary<Guid, string> employeeNames) =>

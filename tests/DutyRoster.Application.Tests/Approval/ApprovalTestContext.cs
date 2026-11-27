@@ -31,7 +31,7 @@ internal sealed class ApprovalTestContext
             new AbsenceRule(),
             new OnCallCoverageRule(),
         ];
-        var weekCheck = WeekScheduleServiceFactory.CreateWeekCheck(Assignments, ShiftTypes, Absences, rules);
+        var weekCheck = WeekScheduleServiceFactory.CreateWeekCheck(Assignments, Employees, ShiftTypes, Absences, rules);
         var revalidator = new ApprovalRevalidator(WeekPlans, weekCheck, UnitOfWork);
 
         Approval = new ApprovalService(WeekPlans, weekCheck, UnitOfWork);

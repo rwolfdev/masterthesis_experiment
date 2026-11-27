@@ -41,6 +41,12 @@ public sealed record WeekScheduleDto(
     public bool HasViolations => Violations.Count > 0;
 
     /// <summary>
+    /// Gets a value indicating whether at least one qualification is missing in the week (US-17).
+    /// </summary>
+    public bool HasQualificationShortfalls =>
+        ShiftRows.Any(row => row.Cells.Any(cell => cell.QualificationShortfalls.Count > 0));
+
+    /// <summary>
     /// Determines whether an assignment is involved in at least one violation and has to be marked.
     /// </summary>
     /// <param name="assignmentId">The id of the assignment.</param>
@@ -74,7 +80,22 @@ public sealed record ShiftRowDto(
 /// <param name="Date">The day the shifts begin on.</param>
 /// <param name="Assignments">The assignments of the cell, sorted by employee name.</param>
 /// <param name="Shortfall">The understaffing of the cell, or <see langword="null"/> if enough persons are assigned (US-14, K-11).</param>
-public sealed record ShiftCellDto(DateOnly Date, IReadOnlyList<AssignmentDto> Assignments, ShortfallDto? Shortfall);
+/// <param name="QualificationShortfalls">The missing qualifications of the cell, sorted by qualification name; empty if all requirements are met (US-17, CR-6).</param>
+public sealed record ShiftCellDto(
+    DateOnly Date,
+    IReadOnlyList<AssignmentDto> Assignments,
+    ShortfallDto? Shortfall,
+    IReadOnlyList<QualificationShortfallDto> QualificationShortfalls);
+
+/// <summary>
+/// A missing qualification of a cell: fewer qualified persons are assigned than required (US-17). It is shown as a
+/// warning like the understaffing, not as a violation (CR-6).
+/// </summary>
+/// <param name="QualificationId">The id of the qualification.</param>
+/// <param name="QualificationName">The name of the qualification.</param>
+/// <param name="Actual">The number of distinct assigned persons with the qualification.</param>
+/// <param name="Required">The minimum number of qualified persons.</param>
+public sealed record QualificationShortfallDto(Guid QualificationId, string QualificationName, int Actual, int Required);
 
 /// <summary>
 /// Understaffing of a cell: fewer persons are assigned than required. It is not a violation (US-14 AK 4).

@@ -31,12 +31,34 @@ internal static class WeekScheduleServiceFactory
         IWeekPlanRepository weekPlans,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider,
+        params IScheduleRule[] rules) =>
+        Create(
+            assignments,
+            employees,
+            new InMemoryQualificationRepository(new FakeUnitOfWork()),
+            shiftTypes,
+            absences,
+            weekPlans,
+            unitOfWork,
+            timeProvider,
+            rules);
+
+    public static WeekScheduleService Create(
+        IAssignmentRepository assignments,
+        IEmployeeRepository employees,
+        IQualificationRepository qualifications,
+        IShiftTypeRepository shiftTypes,
+        IAbsenceRepository absences,
+        IWeekPlanRepository weekPlans,
+        IUnitOfWork unitOfWork,
+        TimeProvider timeProvider,
         params IScheduleRule[] rules)
     {
-        var weekCheck = CreateWeekCheck(assignments, shiftTypes, absences, rules);
+        var weekCheck = CreateWeekCheck(assignments, employees, shiftTypes, absences, rules);
         return new(
             assignments,
             employees,
+            qualifications,
             shiftTypes,
             absences,
             weekPlans,
@@ -50,5 +72,13 @@ internal static class WeekScheduleServiceFactory
         IShiftTypeRepository shiftTypes,
         IAbsenceRepository absences,
         params IScheduleRule[] rules) =>
-        new(assignments, shiftTypes, absences, new ScheduleChecker(rules, DefaultParameters));
+        CreateWeekCheck(assignments, new InMemoryEmployeeRepository(new FakeUnitOfWork()), shiftTypes, absences, rules);
+
+    public static WeekCheckService CreateWeekCheck(
+        IAssignmentRepository assignments,
+        IEmployeeRepository employees,
+        IShiftTypeRepository shiftTypes,
+        IAbsenceRepository absences,
+        params IScheduleRule[] rules) =>
+        new(assignments, employees, shiftTypes, absences, new ScheduleChecker(rules, DefaultParameters));
 }
