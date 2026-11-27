@@ -24,6 +24,19 @@ Dieses Dokument legt die konkrete Struktur der Lösung fest (Task T-1-1). Es wir
 | R-13 | Der `StaffingAnalyzer` ist eine eigenständige, statische Funktion und wird nicht vom `ScheduleChecker` aufgerufen. `WeekCheckService` ruft beide auf und fasst Verstöße und Unterbesetzungen zu einem `CheckResult` zusammen (Entscheidung vom 26.11.2026). |
 | R-14 | Die Neubewertung der Freigaben läuft nach dem Speichern der Änderung, weil die Abfragen der Regelprüfung neue und gelöschte Datensätze erst danach sehen. `ApprovalRevalidator.SaveChangesAndRevalidateAsync` speichert die Änderung, bewertet alle freigegebenen Pläne neu und speichert entzogene Freigaben; alles läuft in einer Transaktion (`IUnitOfWork.ExecuteInTransactionAsync`). Ein zweites Speichern erfolgt nur, wenn eine Freigabe entzogen wurde (Entscheidung vom 26.11.2026). |
 
+### 1.1 Entscheidungen zum Change Request „Mindestbesetzung je Qualifikation“ (27.11.2026)
+
+Grundlage: `docs/requirements.md` Abschnitt 6 (CR-1 bis CR-9, US-16 bis US-18).
+
+| ID | Entscheidung |
+|---|---|
+| R-15 | Qualifikationsanforderungen sind Wertobjekte `QualificationRequirement` (`QualificationId`, `MinimumCount`) im `ShiftType`. Sie werden wie die Qualifikationen der Mitarbeitenden als Eigentum (`OwnsMany`) in einer eigenen Tabelle gespeichert. Die Domäne prüft Mindestanzahl, Obergrenze und Eindeutigkeit (CR-1, CR-2, CR-5), der Application-Service prüft, ob die Qualifikation im Katalog existiert (analog `EmployeeService`). |
+| R-16 | Fehlende Qualifikationen ermittelt der statische `QualificationAnalyzer` als eigene, reine Funktion neben `StaffingAnalyzer` (analog R-13). Sie sind weder Verstoß noch Unterbesetzung, sondern eine dritte Befundart `QualificationShortfall` in `CheckResult`. |
+| R-17 | Die Einstellung „Unterbesetzung einer Qualifikation erlauben“ ist die Eigenschaft `AllowsQualificationShortfall` von `WeekPlan`. Ein Plan-Datensatz entsteht bei der ersten Freigabe oder beim ersten Setzen der Einstellung. Der Anwendungsfall zum Setzen liegt in `WeekScheduleService`, weil dieser Service die Anwendungsfälle der Wochenansicht bündelt und Plan-Repository sowie Neubewertung bereits kennt. |
+| R-18 | Die Freigabebedingung steht vollständig in `WeekPlan`: keine Verstöße und – sofern die Einstellung nicht gesetzt ist – keine fehlenden Qualifikationen. Bei beidem gilt der Fehler für Verstöße. Die Neubewertung (R-14, E-6) bleibt unverändert und deckt damit auch das Abwählen der Einstellung ab (CR-8). |
+| R-19 | Weil Qualifikationen der Mitarbeitenden und Anforderungen der Schichttypen das Prüfergebnis beeinflussen, lösen auch das Ändern von Mitarbeitenden und das Anlegen von Schichttypen die Neubewertung aus. Ein neuer Schichttyp mit Anforderungen hat an jedem Tag fehlende Qualifikationen. Wie bei A-9 betrifft das alle freigegebenen Pläne, auch vergangene Wochen (E-6). |
+| R-20 | Bestehende öffentliche Signaturen bleiben erhalten, wo das ohne Doppellogik möglich ist: `ShiftType.CreateWork`/`Update` und `ShiftTypeService.CreateAsync`/`UpdateAsync` erhalten Überladungen mit Anforderungen; die bisherigen Varianten legen keine Anforderungen an bzw. lassen sie unverändert. `CheckResult` erhält einen zusätzlichen Konstruktor. |
+
 ---
 
 ## 2. Schichten und Abhängigkeiten
@@ -74,14 +87,15 @@ src/
     Common/            Result, DomainError
     Qualifications/    Qualification
     Employees/         Employee, EmployeeQualification
-    ShiftTypes/        ShiftType, ShiftKind
+    ShiftTypes/        ShiftType, ShiftKind, QualificationRequirement
     Absences/          Absence, AbsenceKind
     Scheduling/        Assignment, WeekPlan, IsoWeek, TimePeriod
     Rules/             IScheduleRule, RuleKind, Violation, RuleParameters,
                        ScheduleContext, ScheduledShift, ScheduleChecker,
                        DoubleBookingRule, MinimumRestRule, MaximumDailyWorkingTimeRule,
                        AbsenceRule, OnCallCoverageRule,
-                       StaffingAnalyzer, StaffingShortfall, CheckResult
+                       StaffingAnalyzer, StaffingShortfall,
+                       QualificationAnalyzer, QualificationShortfall, CheckResult
   DutyRoster.Application/
     Abstractions/      IQualificationRepository, IEmployeeRepository, IShiftTypeRepository,
                        IAbsenceRepository, IAssignmentRepository, IWeekPlanRepository, IUnitOfWork
@@ -123,15 +137,18 @@ Die Testprojekte spiegeln die Ordnerstruktur der Produktionsprojekte.
 | `Qualification` | `Id`, `Name` | Name Pflicht (getrimmt). `Rename`. Kein Löschen (K-10). |
 | `Employee` | `Id`, `Name`, `QualificationIds` | Name Pflicht. `Rename`, `SetQualifications` (doppelte Ids werden ignoriert). Kein Löschen (K-10). Keine Qualifikationsprüfung bei Zuweisungen (K-4). Die Zuordnung wird intern als Wertobjekt `EmployeeQualification` (`QualificationId`) gehalten, damit sie ohne Navigationseigenschaft in der Tabelle `EmployeeQualifications` gespeichert werden kann. |
 | `ShiftType` | `Id`, `Name`, `Kind` (`Work`/`OnCall`), `Start`, `End` (`TimeOnly?`), `RequiredStaff` (`int?`) | Für `Work`: Start und End Pflicht und verschieden, `RequiredStaff ≥ 1` (A-7). `CrossesMidnight` (End ≤ Start, K-2), `Duration`, `GetPeriod(DateOnly)` → `TimePeriod`. Für `OnCall`: keine Uhrzeiten, kein Bedarf, ganztägig. Kein Löschen. |
+| `ShiftType` – Ergänzung CR (R-15) | `QualificationRequirements` | Nur für `Work`. Je Qualifikation höchstens eine Anforderung (CR-1); `MinimumCount ≥ 1` und `≤ RequiredStaff` (CR-2), auch wenn nur `RequiredStaff` geändert wird. Für `OnCall` keine Anforderungen (CR-5). `Employee` bleibt unverändert: Zuweisungen werden weiterhin nicht verhindert (K-4, Abschnitt 6.1 der Anforderungen). |
 | `Absence` | `Id`, `EmployeeId`, `From`, `To` (`DateOnly`), `Kind` (`Vacation`, `Sickness`, `Other`) | `To ≥ From` (A-7). `Covers(DateOnly)` schließt beide Grenzen ein (US-13 AK 5). Ändern und Löschen erlaubt (K-8). |
 | `Assignment` | `Id`, `EmployeeId`, `ShiftTypeId`, `Date` (`DateOnly`) | `Date` ist der Kalendertag des Schichtbeginns (K-2). Mehrfache und regelwidrige Zuweisungen werden nicht verhindert (Vorgabe 3.4, A-10). |
 | `WeekPlan` | `Id`, `Week` (`IsoWeek`), `IsApproved` | `Approve(CheckResult)` gelingt nur ohne Verstöße; Unterbesetzung ist kein Hindernis (Vorgabe 3.7). `Revalidate(CheckResult)` nimmt die Freigabe bei Verstößen zurück, setzt sie aber nie (R-1). |
+| `WeekPlan` – Ergänzung CR (R-17, R-18) | `AllowsQualificationShortfall` | `SetQualificationShortfallAllowed(bool)`. `Approve` scheitert zusätzlich mit `WeekPlan.HasQualificationShortfalls`, wenn Qualifikationen fehlen und die Einstellung nicht gesetzt ist. `Revalidate` nimmt die Freigabe unter derselben Bedingung zurück (CR-8). Die Einstellung bleibt beim Verlust der Freigabe erhalten (CR-7). |
 
 ### 4.2 Wertobjekte
 
 - `IsoWeek` (`Year`, `Number`): `Monday`, `Sunday`, `Days`, `Previous`, `Next`, `FromDate(DateOnly)`, basiert auf `System.Globalization.ISOWeek` (K-6).
 - `TimePeriod` (`Start`, `End` als lokale Datums-/Uhrzeitwerte): `Duration`, `Overlaps(other)` (halboffene Intervalle, damit 06–10 und 10–14 sich nicht überschneiden, US-9 AK 2).
 - `RuleParameters` (`MinimumRest`, `MaximumDailyWorkingTime` als `TimeSpan`): Beide Werte müssen größer als null sein.
+- `QualificationRequirement` (`QualificationId`, `MinimumCount`): Anforderung eines Arbeitsschichttyps; validiert wird im Kontext des `ShiftType` (R-15).
 
 ### 4.3 Begründung des Zuschnitts
 
@@ -149,7 +166,9 @@ ScheduleContext ──► ScheduleChecker ──► Violations ─┐
   W-1..W+1,           ▼                                │   (Violations, Shortfalls, HasViolations)
   Absences,         Filter: nur Verstöße mit Bezug     │
   RuleParameters)   zu W (A-4)                         │
-Schichttypen, ScheduledShifts ──► StaffingAnalyzer ──► Shortfalls ─┘
+Schichttypen, ScheduledShifts ──► StaffingAnalyzer ──► Shortfalls ─┤
+Schichttypen, ScheduledShifts,                                      │
+Mitarbeitende ──► QualificationAnalyzer ──► QualificationShortfalls ┘
 ```
 
 - `ScheduledShift` ist eine aufgelöste Zuweisung: Zuweisung, Schichtart, Datum und bei Arbeitsschichten der tatsächliche `TimePeriod` inklusive Mitternachtsübergang.
@@ -162,6 +181,8 @@ Schichttypen, ScheduledShifts ──► StaffingAnalyzer ──► Shortfalls �
 - Die Regeln 1–3 berücksichtigen nur Arbeitsschichten (A-3).
 - `Violation`: `Rule` (`RuleKind`), `Date`, `EmployeeIds` (leer bei Rufdienstlücke), `AssignmentIds` (für die Markierung im Plan).
 - `StaffingAnalyzer` (statisch, R-13) ermittelt `StaffingShortfall` (`Date`, `ShiftTypeId`, `Actual`, `Required`) für jeden Tag von W und jeden Arbeitsschichttyp (US-14, K-5). `Actual` zählt verschiedene Personen (R-12). Rufdienst und Überbesetzung werden nicht gemeldet (K-7, K-11). Unterbesetzungen sind keine Verstöße und zählen nicht für die Freigabe.
+- `QualificationAnalyzer` (statisch, R-16) ermittelt `QualificationShortfall` (`Date`, `ShiftTypeId`, `QualificationId`, `Actual`, `Required`) für jeden Tag von W, jeden Arbeitsschichttyp und jede seiner Anforderungen (CR-1). `Actual` zählt verschiedene eingeteilte Personen mit der Qualifikation (CR-4); eine Person zählt für jede ihrer Qualifikationen (CR-3). Die Qualifikationen der Personen werden zum Zeitpunkt der Prüfung verwendet. Rufdienst und erfüllte Anforderungen werden nicht gemeldet (CR-5, analog K-11). Fehlende Qualifikationen zählen für die Freigabe gemäß R-18.
+- `CheckResult` enthält `Violations`, `Shortfalls` und `QualificationShortfalls` sowie `HasViolations` und `HasQualificationShortfalls`.
 - **Bezug zur Woche (A-4):** Ein Verstoß gehört zu W, wenn sein Tag in W liegt oder mindestens eine beteiligte Zuweisung in W liegt. Dafür lädt die Anwendungsschicht die Zuweisungen von W-1 bis W+1 (K-6).
 - `ScheduleChecker` ist eine reine Funktion ohne Zustand und ohne I/O. Er bekommt die Regeln und `RuleParameters` im Konstruktor.
 
@@ -172,13 +193,16 @@ Schichttypen, ScheduledShifts ──► StaffingAnalyzer ──► Shortfalls �
 - **Services je Fachbereich** (siehe Abschnitt 3) mit asynchronen Methoden, z. B. `QualificationService.CreateAsync(name)`. Es gibt keinen Mediator; ein zusätzliches Paket wäre dafür nicht gerechtfertigt.
 - **Ergebnisse:** Erwartbare Fehler (Validierung, Eindeutigkeit, Freigabe nicht möglich) werden als `Result`/`Result<T>` mit sprachneutralem Fehlercode zurückgegeben, z. B. `Qualification.NameRequired` oder `ShiftType.NameNotUnique`. Ausnahmen gibt es nur für Programmierfehler und Infrastrukturfehler, und zwar spezifische Ausnahmetypen (Code-Richtlinien 3).
 - **Eindeutigkeit von Namen** (A-7) wird im Service gegen das Repository geprüft. Ein eindeutiger Index in der Datenbank sichert zusätzlich ab.
-- **Prüfergebnis einer Woche:** `WeekCheckService.CheckWeekAsync(IsoWeek)` lädt die Zuweisungen von W-1 bis W+1, alle Schichttypen und die Abwesenheiten in diesem Zeitraum, löst die Zuweisungen zu `ScheduledShift` auf, ruft den `ScheduleChecker` und den `StaffingAnalyzer` auf und fasst beide Ergebnisse zu einem `CheckResult` zusammen (R-13). Der `ScheduleChecker` wird in `AddApplication` als Singleton registriert und erhält alle registrierten `IScheduleRule`-Implementierungen sowie `RuleParameters`.
-- **Lesemodelle:** `WeekScheduleService.GetWeekAsync(IsoWeek)` liefert ein `WeekScheduleDto` mit Tagen, Schichttypen, Zuweisungen (mit Namen), Rufdienst je Tag, Abwesenheiten je Tag, Verstößen, Unterbesetzungen und Freigabestatus. Die Wochenansicht braucht damit genau einen Aufruf.
+- **Prüfergebnis einer Woche:** `WeekCheckService.CheckWeekAsync(IsoWeek)` lädt die Zuweisungen von W-1 bis W+1, alle Schichttypen und die Abwesenheiten in diesem Zeitraum, löst die Zuweisungen zu `ScheduledShift` auf, ruft den `ScheduleChecker` und den `StaffingAnalyzer` auf und fasst beide Ergebnisse zu einem `CheckResult` zusammen (R-13). Ergänzung CR: Er lädt zusätzlich alle Mitarbeitenden (`IEmployeeRepository`) und ruft den `QualificationAnalyzer` auf (R-16). Der `ScheduleChecker` wird in `AddApplication` als Singleton registriert und erhält alle registrierten `IScheduleRule`-Implementierungen sowie `RuleParameters`.
+- **Lesemodelle:** `WeekScheduleService.GetWeekAsync(IsoWeek)` liefert ein `WeekScheduleDto` mit Tagen, Schichttypen, Zuweisungen (mit Namen), Rufdienst je Tag, Abwesenheiten je Tag, Verstößen, Unterbesetzungen und Freigabestatus. Die Wochenansicht braucht damit genau einen Aufruf. Ergänzung CR: Jede Zelle enthält die fehlenden Qualifikationen mit Name, Ist- und Sollzahl, nach Namen sortiert (CR-6); das DTO enthält zusätzlich die Einstellung `AllowsQualificationShortfall`.
+- **Einstellung setzen (R-17):** `WeekScheduleService.SetQualificationShortfallAllowedAsync(IsoWeek, bool)` legt den Plan bei Bedarf an, setzt die Einstellung und speichert über `SaveChangesAndRevalidateAsync`.
 - **Neubewertung der Freigaben (K-9, A-4, A-9, R-1, R-2):** `ApprovalRevalidator.RevalidateApprovedPlansAsync()` prüft alle freigegebenen Pläne neu und nimmt die Freigabe bei Verstößen zurück. Folgende Stellen rufen die Methode auf:
   - jeder ändernde Anwendungsfall (Zuweisung, Entfernen, Rufdienst, Schichttyp ändern, Abwesenheit anlegen/ändern/löschen) über `SaveChangesAndRevalidateAsync` statt `IUnitOfWork.SaveChangesAsync`: Speichern, Neubewertung und Speichern der entzogenen Freigaben in einer Transaktion (R-14);
   - der Anwendungsstart nach der Migration (R-2).
 
   Das Anlegen eines Schichttyps löst keine Neubewertung aus, weil ein neuer Schichttyp keine Zuweisungen hat.
+
+  Ergänzung CR (R-19): Zusätzlich lösen das Anlegen eines Schichttyps, das Ändern von Mitarbeitenden und das Setzen bzw. Abwählen der Einstellung „Unterbesetzung einer Qualifikation erlauben“ die Neubewertung aus. Der vorige Satz gilt damit nicht mehr.
 
   Begründung: Mit „alle freigegebenen Pläne“ statt einer Berechnung der betroffenen Wochen ist die Logik einfach und vollständig. Auch Schichttyp-Änderungen und wochenübergreifende Abwesenheiten werden ohne Sonderfälle abgedeckt. Bei einem kleinen Team ist der Aufwand vernachlässigbar.
 - **Zeit:** Die aktuelle Woche als Standardansicht wird über `TimeProvider` (BCL) ermittelt; das hält Tests deterministisch.
@@ -189,6 +213,7 @@ Schichttypen, ScheduledShifts ──► StaffingAnalyzer ──► Shortfalls �
 
 - **EF Core 10 mit SQLite**, `DutyRosterDbContext` in Infrastructure. Mapping über `IEntityTypeConfiguration<T>` je Entität. Die Domänenklassen bleiben frei von EF-Attributen; private Setter und Backing-Fields werden über Fluent API gemappt.
 - **Tabellen:** `Qualifications`, `Employees`, `EmployeeQualifications` (n:m über Ids), `ShiftTypes`, `Absences`, `Assignments`, `WeekPlans`.
+- **Ergänzung CR:** Tabelle `ShiftTypeQualificationRequirements` (`ShiftTypeId`, `QualificationId`, `MinimumCount`; Schlüssel aus beiden Ids), als `OwnsMany` von `ShiftType` analog `EmployeeQualifications`; Fremdschlüssel zu `Qualifications` mit `Restrict`. Spalte `WeekPlans.AllowsQualificationShortfall` (Standard `false`). Eine Migration je Task (T-16-3, T-18-2).
 - **Typen:** `DateOnly`/`TimeOnly` mit den Standardkonvertern des SQLite-Providers. Enums werden als Text gespeichert (lesbar, robust gegen Umsortierung).
 - **Indizes:** eindeutig auf `Qualifications.Name` und `ShiftTypes.Name` (Sortierung `NOCASE`, siehe Annahme AN-3); eindeutig auf `WeekPlans(Year, Number)`; `Assignments(Date)` und `Absences(EmployeeId, From, To)` für die Abfragen nach Zeitraum.
 - **Fremdschlüssel** ohne Kaskadenlöschung. Nur Abwesenheiten werden gelöscht, und sie haben keine abhängigen Daten.
@@ -216,6 +241,8 @@ Razor Pages mit serverseitigem Rendering, Tailwind CSS mit DaisyUI (Build über 
 | US-7 | `Employees/Absences/Index`, `Create`, `Edit` (Löschen als Handler in `Index`) | Abwesenheiten je Person (Route `Employees/{employeeId}/Absences`) |
 | US-5, US-6, US-8, US-12–US-15 | `Schedule/Week` mit den Partials `_WeekGrid`, `_OnCallRow`, `_CellContent` (Zuweisungen einer Zelle mit Entfernen und Zuweisen, gemeinsam für Schicht- und Rufdienstzellen), `_AbsenceRow`, `_ViolationSummary`, `_ApprovalStatus` | Wochenansicht, siehe unten |
 
+Ergänzung CR (US-16): Das Schichttyp-Formular enthält je Qualifikation aus dem Katalog ein Auswahlfeld „erforderlich“ und ein Zahlenfeld „Mindestanzahl“; die Liste zeigt die Anforderungen als „Name × Anzahl“.
+
 **Wochenansicht `Schedule/Week`** (Route `Schedule/{year:int}/{week:int}`, ohne Parameter die aktuelle Woche):
 
 - Kopf: KW und Datumsbereich, Navigation Vorwoche/Folgewoche/aktuelle Woche, Sprung zu beliebiger Woche (Jahr und KW als Zahlenfelder), Freigabestatus (Badge) und Schaltfläche „Freigeben“.
@@ -225,6 +252,7 @@ Razor Pages mit serverseitigem Rendering, Tailwind CSS mit DaisyUI (Build über 
 - Zusammenfassung aller Verstöße der Woche mit Person, Tag und Regel in deutscher Sprache (US-8).
 - Verstöße werden als Fehler (`error`) dargestellt, Unterbesetzung als Warnung (`warning`). Beide unterscheiden sich durch Farbe und Symbol oder Text (US-14 AK 4).
 - PageModel-Handler: `OnGetAsync`, `OnPostAssignAsync`, `OnPostRemoveAsync`, `OnPostAssignOnCallAsync`, `OnPostApproveAsync`. Jeder Handler ruft genau einen Service auf und leitet auf dieselbe Woche um. Ein Fehler beim Freigeben wird mit Begründung angezeigt (über `TempData`).
+- Ergänzung CR (US-17, US-18): `_CellContent` zeigt fehlende Qualifikationen als einen gebündelten Warnhinweis (`warning`) mit Name sowie Ist- und Sollzahl je Qualifikation, nicht in `_ViolationSummary` (CR-6). `_ApprovalStatus` enthält die Checkbox „Unterbesetzung einer Qualifikation erlauben“ als eigenes POST-Formular (Handler `OnPostAllowQualificationShortfallAsync`) und nennt bei gesperrter Freigabe den Grund (Verstöße bzw. fehlende Qualifikationen).
 
 **Texte:** Alle sichtbaren Texte sind deutsch und stehen in Razor-Dateien bzw. in `Web/Display` (Zuordnung `RuleKind`, Fehlercodes und `AbsenceKind` → deutscher Text). Domain und Application bleiben sprachneutral. Eine Ressourcen-Lokalisierung (`.resx`) entfällt, weil nur Deutsch unterstützt wird.
 
@@ -337,3 +365,6 @@ Diese Annahmen sind nicht ausdrücklich vorgegeben. Sie wurden am 26.11.2026 bes
 | US-13 | `AbsenceRule` | – | – |
 | US-14 | `StaffingAnalyzer`, `StaffingShortfall` | `WeekScheduleService.GetWeekAsync` | `_WeekGrid` |
 | US-15 | `WeekPlan` | `ApprovalService`, `ApprovalRevalidator` | `_ApprovalStatus` |
+| US-16 | `ShiftType`, `QualificationRequirement` | `ShiftTypeService` | `ShiftTypes/*` |
+| US-17 | `QualificationAnalyzer`, `QualificationShortfall`, `CheckResult` | `WeekCheckService`, `WeekScheduleService.GetWeekAsync` | `_CellContent` |
+| US-18 | `WeekPlan` | `ApprovalService`, `WeekScheduleService`, `EmployeeService`, `ApprovalRevalidator` | `_ApprovalStatus` |
