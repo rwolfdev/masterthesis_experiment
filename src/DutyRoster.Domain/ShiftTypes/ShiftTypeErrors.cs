@@ -53,6 +53,11 @@ public static class ShiftTypeErrors
     public static readonly DomainError RequirementDuplicate = new("ShiftType.RequirementDuplicate");
 
     /// <summary>
+    /// At least one of the required qualifications does not exist in the catalog.
+    /// </summary>
+    public static readonly DomainError RequirementQualificationNotFound = new("ShiftType.RequirementQualificationNotFound");
+
+    /// <summary>
     /// The on-call shift type is system-defined and cannot be changed (AN-4).
     /// </summary>
     public static readonly DomainError OnCallNotEditable = new("ShiftType.OnCallNotEditable");

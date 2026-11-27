@@ -45,7 +45,7 @@ internal sealed class ApprovalTestContext
             new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 10, 0, 0, TimeSpan.Zero)),
             rules);
         AbsenceService = new AbsenceService(Absences, Employees, revalidator);
-        ShiftTypeService = new ShiftTypeService(ShiftTypes, UnitOfWork, revalidator);
+        ShiftTypeService = new ShiftTypeService(ShiftTypes, new InMemoryQualificationRepository(UnitOfWork), UnitOfWork, revalidator);
     }
 
     public FakeUnitOfWork UnitOfWork { get; } = new();

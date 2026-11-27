@@ -1,3 +1,4 @@
+using DutyRoster.Domain.Qualifications;
 using DutyRoster.Domain.ShiftTypes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -5,7 +6,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace DutyRoster.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Maps <see cref="ShiftType"/> to the table <c>ShiftTypes</c> and seeds the system-defined on-call duty (K-7).
+/// Maps <see cref="ShiftType"/> to the table <c>ShiftTypes</c>, its qualification requirements to the table
+/// <c>ShiftTypeQualificationRequirements</c> (R-15), and seeds the system-defined on-call duty (K-7).
 /// </summary>
 internal sealed class ShiftTypeConfiguration : IEntityTypeConfiguration<ShiftType>
 {
@@ -13,6 +15,8 @@ internal sealed class ShiftTypeConfiguration : IEntityTypeConfiguration<ShiftTyp
     /// The display name of the seeded on-call shift type.
     /// </summary>
     internal const string OnCallName = "Rufdienst";
+
+    private const string ShiftTypeIdColumn = "ShiftTypeId";
 
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<ShiftType> builder)
@@ -37,8 +41,20 @@ internal sealed class ShiftTypeConfiguration : IEntityTypeConfiguration<ShiftTyp
         builder.Property(shiftType => shiftType.End);
         builder.Property(shiftType => shiftType.RequiredStaff);
 
-        // Not persisted yet; the mapping to its own table follows with T-16-3 (R-15).
-        builder.Ignore(shiftType => shiftType.QualificationRequirements);
+        builder.OwnsMany(shiftType => shiftType.QualificationRequirements, requirement =>
+        {
+            requirement.ToTable("ShiftTypeQualificationRequirements");
+            requirement.WithOwner().HasForeignKey(ShiftTypeIdColumn);
+            requirement.HasKey(ShiftTypeIdColumn, nameof(QualificationRequirement.QualificationId));
+            requirement.Property(item => item.MinimumCount).IsRequired();
+
+            // Qualifications cannot be deleted (K-10); Restrict guards against accidental deletion anyway.
+            requirement.HasOne<Qualification>()
+                .WithMany()
+                .HasForeignKey(item => item.QualificationId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Navigation(shiftType => shiftType.QualificationRequirements).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasData(new
         {

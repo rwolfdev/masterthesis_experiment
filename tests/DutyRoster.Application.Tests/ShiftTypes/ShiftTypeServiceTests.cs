@@ -42,7 +42,7 @@ public sealed class ShiftTypeServiceTests
         Assert.True(result.IsSuccess);
         var listed = (await _service.ListAsync(Token)).Single(shiftType => shiftType.Id == result.Value);
         Assert.Equal(
-            new ShiftTypeDto(result.Value, "Frühdienst", ShiftKind.Work, Six, Fourteen, TimeSpan.FromHours(8), false, 3),
+            new ShiftTypeDto(result.Value, "Frühdienst", ShiftKind.Work, Six, Fourteen, TimeSpan.FromHours(8), false, 3, []),
             listed);
         Assert.False(listed.IsOnCall);
     }
@@ -94,7 +94,7 @@ public sealed class ShiftTypeServiceTests
         Assert.Equal(1, _unitOfWork.SaveCount);
         var listed = (await _service.ListAsync(Token)).Single(item => item.Id == shiftType.Id);
         Assert.Equal(
-            new ShiftTypeDto(shiftType.Id, "Nachtdienst", ShiftKind.Work, TwentyTwo, Six, TimeSpan.FromHours(8), true, 2),
+            new ShiftTypeDto(shiftType.Id, "Nachtdienst", ShiftKind.Work, TwentyTwo, Six, TimeSpan.FromHours(8), true, 2, []),
             listed);
     }
 

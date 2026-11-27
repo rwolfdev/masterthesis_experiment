@@ -214,6 +214,38 @@ namespace DutyRoster.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
+
+            modelBuilder.Entity("DutyRoster.Domain.ShiftTypes.ShiftType", b =>
+                {
+                    b.OwnsMany("DutyRoster.Domain.ShiftTypes.QualificationRequirement", "QualificationRequirements", b1 =>
+                        {
+                            b1.Property<Guid>("ShiftTypeId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("QualificationId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("MinimumCount")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("ShiftTypeId", "QualificationId");
+
+                            b1.HasIndex("QualificationId");
+
+                            b1.ToTable("ShiftTypeQualificationRequirements", (string)null);
+
+                            b1.HasOne("DutyRoster.Domain.Qualifications.Qualification", null)
+                                .WithMany()
+                                .HasForeignKey("QualificationId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("ShiftTypeId");
+                        });
+
+                    b.Navigation("QualificationRequirements");
+                });
 #pragma warning restore 612, 618
         }
     }

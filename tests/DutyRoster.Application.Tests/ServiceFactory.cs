@@ -18,7 +18,11 @@ internal static class ServiceFactory
         new(absences, employees, CreateRevalidator(unitOfWork, absences: absences));
 
     public static ShiftTypeService CreateShiftTypeService(IShiftTypeRepository shiftTypes, FakeUnitOfWork unitOfWork) =>
-        new(shiftTypes, unitOfWork, CreateRevalidator(unitOfWork, shiftTypes: shiftTypes));
+        CreateShiftTypeService(shiftTypes, new InMemoryQualificationRepository(unitOfWork), unitOfWork);
+
+    public static ShiftTypeService CreateShiftTypeService(
+        IShiftTypeRepository shiftTypes, IQualificationRepository qualifications, FakeUnitOfWork unitOfWork) =>
+        new(shiftTypes, qualifications, unitOfWork, CreateRevalidator(unitOfWork, shiftTypes: shiftTypes));
 
     private static ApprovalRevalidator CreateRevalidator(
         FakeUnitOfWork unitOfWork, IShiftTypeRepository? shiftTypes = null, IAbsenceRepository? absences = null)
