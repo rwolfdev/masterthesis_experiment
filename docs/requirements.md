@@ -367,3 +367,117 @@ Als Planende/r möchte ich einen regelkonformen Wochenplan freigeben und seinen 
 | 4.5 Rufdienstlücke | US-12 |
 | 4 Konfigurierbare Parameter | US-1 |
 | 5 Technische Rahmenbedingungen | US-1 |
+
+---
+
+## 6. Change Request: Mindestbesetzung je Qualifikation
+
+Quelle: `docs/change_request.md`, ergänzt um die Klärungen vom 27.11.2026. Die Abschnitte 1 bis 5 bleiben unverändert. Wo dieser Abschnitt ihnen widerspricht, gilt dieser Abschnitt.
+
+### 6.1 Abgelöste Festlegungen
+
+| Bisher | Ablösung |
+|---|---|
+| K-4 „Es gibt keine Qualifikationsprüfung bei Zuweisungen.“ | Gilt weiterhin für die Zuweisung selbst: Zuweisungen werden nicht verhindert. Zusätzlich wird je Arbeitsschicht und Tag geprüft, ob die Mindestanzahl je Qualifikation erreicht ist (CR-1). |
+| Vorgabe 3.7 und US-15 AK 1–3 (Freigabe nur ohne Regelverstöße und Rufdienstlücken; Unterbesetzung verhindert die Freigabe nicht) | Eine fehlende Qualifikation verhindert die Freigabe zusätzlich, außer für die Woche ist „Unterbesetzung einer Qualifikation erlauben“ gesetzt (CR-7). Für die Unterbesetzung der Personalanzahl bleibt es dabei: Sie verhindert die Freigabe nicht. |
+
+### 6.2 Festlegungen
+
+| ID | Festlegung |
+|---|---|
+| CR-1 | Je Arbeitsschichttyp kann für jede Qualifikation aus dem Katalog eine Mindestanzahl qualifizierter Personen festgelegt werden. Je Qualifikation gibt es höchstens eine Anforderung. Die Anforderungen gelten für jeden der sieben Wochentage gleich (analog K-5). |
+| CR-2 | Die Mindestanzahl ist eine ganze Zahl ≥ 1 und höchstens so groß wie der Personalbedarf des Schichttyps. Die Summe aller Mindestanzahlen darf den Personalbedarf übersteigen (wegen CR-3). |
+| CR-3 | Eine Person mit mehreren geforderten Qualifikationen zählt für jede dieser Qualifikationen. |
+| CR-4 | Gezählt werden verschiedene Personen. Ist dieselbe Person derselben Schicht am selben Tag zweimal zugewiesen, zählt sie einmal (analog R-12). |
+| CR-5 | Der Rufdienst hat keine Qualifikationsanforderungen (K-7, US-6 AK 3). |
+| CR-6 | Eine fehlende Qualifikation wird wie eine Unterbesetzung als Warnung in der betroffenen Zelle angezeigt, nicht in der Zusammenfassung der Verstöße. Fehlen in einer Zelle mehrere Qualifikationen, werden sie in einem Hinweis gebündelt, mit Name sowie Ist- und Sollzahl je Qualifikation. |
+| CR-7 | Je Woche gibt es die Einstellung „Unterbesetzung einer Qualifikation erlauben“. Sie hebt nur die Sperre durch fehlende Qualifikationen auf, nicht die durch Regelverstöße oder Rufdienstlücken. Die Einstellung ist jederzeit änderbar und wird gespeichert. Sie bleibt auch gesetzt, wenn der Plan die Freigabe verliert. |
+| CR-8 | Ein freigegebener Plan ohne gesetzte Einstellung (CR-7) verliert die Freigabe automatisch, sobald eine Qualifikation fehlt (analog K-9). Auslöser können Änderungen an Zuweisungen, an Qualifikationsanforderungen oder Personalbedarf eines Schichttyps, an den Qualifikationen einer Person sowie das Abwählen der Einstellung sein. R-1 gilt entsprechend: Nur eine erneute manuelle Freigabe stellt die Freigabe wieder her. |
+| CR-9 | Es gibt keine automatische Planung und keine Vorschläge, welche Person eine fehlende Qualifikation abdecken könnte. |
+
+---
+
+### US-16: Qualifikationsanforderungen je Schichttyp pflegen
+
+Als Planende/r möchte ich je Arbeitsschichttyp festlegen, wie viele Personen mit einer bestimmten Qualifikation mindestens erforderlich sind, damit fehlende Qualifikationen erkannt werden.
+
+**Akzeptanzkriterien**
+
+1. Wenn ich einen Arbeitsschichttyp anlege oder bearbeite, dann kann ich für jede Qualifikation aus dem Katalog wählen, ob sie erforderlich ist, und eine Mindestanzahl angeben (CR-1).
+2. Wenn ich speichere, dann zeigt die Liste der Schichttypen die Anforderungen mit Qualifikation und Mindestanzahl; beim Bearbeiten sind sie vorausgewählt.
+3. Wenn die Mindestanzahl keine ganze Zahl ≥ 1 ist oder den Personalbedarf übersteigt, dann wird nicht gespeichert und eine deutschsprachige Fehlermeldung angezeigt (CR-2). Das gilt auch, wenn der Personalbedarf unter eine bestehende Mindestanzahl gesenkt wird.
+4. Die Summe der Mindestanzahlen darf den Personalbedarf übersteigen (CR-2).
+5. Wenn ich eine Qualifikation umbenenne, dann zeigt die Liste der Schichttypen den neuen Namen.
+6. Für den Rufdienst können keine Qualifikationsanforderungen festgelegt werden (CR-5).
+7. Wenn ich die Anforderungen eines Schichttyps ändere, dann berücksichtigt die Prüfung die neuen Werte, und freigegebene Pläne werden neu bewertet (A-9, CR-8).
+
+**Tasks**
+
+- T-16-1: `docs/architecture.md` fortschreiben: Qualifikationsanforderung am Schichttyp, Ermittlung fehlender Qualifikationen, erweitertes `CheckResult`, Einstellung am `WeekPlan`, neue Freigabebedingung, Neubewertung auch nach Änderungen an Mitarbeitenden, Tabellen und Migration.
+- T-16-2: Domänenmodell: Qualifikationsanforderung (Qualifikation, Mindestanzahl) als Wertobjekt am Arbeitsschichttyp mit Validierung (CR-1, CR-2, CR-5), inkl. Tests.
+- T-16-3: Anwendungsfälle Anlegen, Ändern, Auflisten mit Anforderungen (Prüfung, dass die Qualifikation im Katalog existiert; Neubewertung beim Ändern) sowie Persistenz (EF-Konfiguration, Migration), inkl. Tests.
+- T-16-4: Razor Pages: Schichttyp-Formular mit Auswahl je Qualifikation und Mindestanzahl, Anzeige der Anforderungen in der Liste, deutsche Fehlertexte.
+
+---
+
+### US-17: Fehlende Qualifikationen anzeigen
+
+Als Planende/r möchte ich sehen, wenn in einer Schicht weniger qualifizierte Personen eingeteilt sind als gefordert, und welche Qualifikationen fehlen.
+
+**Akzeptanzkriterien**
+
+1. Gegeben ein Schichttyp mit der Anforderung 2× „Notfall“ und an einem Tag eine eingeteilte Person mit „Notfall“, dann zeigt die Zelle eine fehlende Qualifikation „Notfall 1 von 2“.
+2. Die Prüfung erfolgt für jeden der sieben Wochentage, auch an Tagen ohne Zuweisung dieses Schichttyps (analog US-14 AK 2).
+3. Fehlen in einer Zelle mehrere Qualifikationen, dann werden sie in einem gebündelten Hinweis mit Name sowie Ist- und Sollzahl je Qualifikation angezeigt (CR-6).
+4. Gegeben eine Person mit den Qualifikationen „Arzt“ und „Notfall“ und die Anforderungen 1× „Arzt“ und 1× „Notfall“, dann fehlt keine Qualifikation (CR-3).
+5. Dieselbe Person, die derselben Schicht am selben Tag zweimal zugewiesen ist, zählt einmal (CR-4).
+6. Gegeben genug qualifizierte Personen, dann wird nichts angezeigt (analog K-11). Eine fehlende Qualifikation wird auch angezeigt, wenn der Personalbedarf erfüllt ist; Unterbesetzung und fehlende Qualifikation können gleichzeitig angezeigt werden.
+7. Der Hinweis ist wie die Unterbesetzung als Warnung dargestellt und von Regelverstößen unterscheidbar; er erscheint nicht in der Zusammenfassung der Verstöße (CR-6).
+8. Ändern sich die Qualifikationen einer Person oder die Anforderungen eines Schichttyps, dann zeigt der Plan ohne weitere Aktion den aktuellen Stand (US-8 AK 1).
+9. Der Rufdienst wird nicht auf Qualifikationen geprüft (CR-5).
+
+**Tasks**
+
+- T-17-1: Ermittlung fehlender Qualifikationen je Tag und Arbeitsschichttyp in der Domäne (reine Funktion, eigenes Ergebnisobjekt mit Tag, Schichttyp, Qualifikation, Ist- und Sollzahl), inkl. Tests zu den AK.
+- T-17-2: `WeekCheckService` (lädt zusätzlich die Qualifikationen der Mitarbeitenden) und `CheckResult` um fehlende Qualifikationen erweitern; Abbildung in `WeekScheduleDto` je Zelle, gebündelt und mit Qualifikationsnamen, inkl. Tests.
+- T-17-3: Darstellung der fehlenden Qualifikationen als gebündelter Warnhinweis in der Zelle der Wochenansicht, inkl. Web-Tests.
+
+---
+
+### US-18: Freigabe bei fehlender Qualifikation
+
+Als Planende/r möchte ich, dass ein Plan mit fehlender Qualifikation nur freigegeben werden kann, wenn ich das für die Woche ausdrücklich erlaube.
+
+**Akzeptanzkriterien**
+
+1. Gegeben ein Plan ohne Regelverstöße und Rufdienstlücken, aber mit einer fehlenden Qualifikation, und die Einstellung „Unterbesetzung einer Qualifikation erlauben“ ist nicht gesetzt, dann ist die Freigabe nicht möglich, und der Grund nennt die fehlende Qualifikation.
+2. Gegeben derselbe Plan mit gesetzter Einstellung, dann kann ich ihn freigeben.
+3. Gegeben ein Plan mit einem Regelverstoß oder einer Rufdienstlücke, dann ist die Freigabe auch mit gesetzter Einstellung nicht möglich (CR-7).
+4. Eine Unterbesetzung der Personalanzahl verhindert die Freigabe weiterhin nicht (US-15 AK 3).
+5. Die Einstellung kann je Woche in der Wochenansicht gesetzt und abgewählt werden; sie bleibt nach einem Neustart erhalten und gilt nur für diese Woche.
+6. Gegeben ein freigegebener Plan ohne gesetzte Einstellung: Fehlt durch eine Änderung eine Qualifikation (Zuweisungen, Schichttyp, Qualifikationen einer Person), dann verliert der Plan die Freigabe (CR-8). Das gilt auch für wochenübergreifende Wirkungen (alle freigegebenen Pläne werden neu bewertet, E-6).
+7. Gegeben ein freigegebener Plan mit fehlender Qualifikation und gesetzter Einstellung: Wird die Einstellung abgewählt, dann verliert der Plan die Freigabe (CR-8).
+8. Verliert ein Plan die Freigabe, dann bleibt die Einstellung gesetzt; die Freigabe wird nur durch eine erneute manuelle Freigabe wiederhergestellt (R-1, CR-7).
+9. Beim Anwendungsstart werden freigegebene Pläne auch auf fehlende Qualifikationen neu geprüft (R-2).
+
+**Tasks**
+
+- T-18-1: `WeekPlan` um die Einstellung „Unterbesetzung einer Qualifikation erlauben“ erweitern; Freigabebedingung und automatischen Statusverlust anpassen (neuer Fehlercode für fehlende Qualifikation), inkl. Tests.
+- T-18-2: Anwendungsfall „Einstellung setzen/abwählen“ (legt den Plan-Datensatz bei Bedarf an, mit Neubewertung), `ApprovalService` anpassen, Neubewertung auch nach Änderungen an Mitarbeitenden (`EmployeeService`), Persistenz (EF-Konfiguration, Migration), inkl. Tests.
+- T-18-3: Wochenansicht: Checkbox mit Formular beim Freigabestatus, Begründung bei gesperrter Freigabe wegen fehlender Qualifikation, deutsche Texte, inkl. Web-Tests.
+
+---
+
+### 6.3 Rückverfolgbarkeit
+
+| Change Request | Stories |
+|---|---|
+| 1 Zweck und Kontext | US-16 |
+| 2 Funktionale Anforderung | US-16 |
+| 2.1 Prüfung und Anzeige | US-17 |
+| 2.3 Auswirkung auf die Planfreigabe | US-18 |
+| 3 Abgrenzung | CR-5, CR-7, CR-9 |
+
+### 6.4 Reihenfolge
+
+T-16-1 → T-16-2 → T-16-3 → T-16-4 → T-17-1 → T-17-2 → T-17-3 → T-18-1 → T-18-2 → T-18-3
