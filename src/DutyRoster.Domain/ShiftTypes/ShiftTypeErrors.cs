@@ -38,6 +38,21 @@ public static class ShiftTypeErrors
     public static readonly DomainError RequiredStaffInvalid = new("ShiftType.RequiredStaffInvalid");
 
     /// <summary>
+    /// The minimum number of a qualification requirement is less than one (CR-2).
+    /// </summary>
+    public static readonly DomainError RequirementMinimumCountInvalid = new("ShiftType.RequirementMinimumCountInvalid");
+
+    /// <summary>
+    /// The minimum number of a qualification requirement exceeds the required staff (CR-2).
+    /// </summary>
+    public static readonly DomainError RequirementExceedsRequiredStaff = new("ShiftType.RequirementExceedsRequiredStaff");
+
+    /// <summary>
+    /// The same qualification is required more than once (CR-1).
+    /// </summary>
+    public static readonly DomainError RequirementDuplicate = new("ShiftType.RequirementDuplicate");
+
+    /// <summary>
     /// The on-call shift type is system-defined and cannot be changed (AN-4).
     /// </summary>
     public static readonly DomainError OnCallNotEditable = new("ShiftType.OnCallNotEditable");

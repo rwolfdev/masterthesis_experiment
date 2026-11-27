@@ -14,6 +14,8 @@ public sealed class ShiftType
     /// </summary>
     public static readonly Guid OnCallId = Guid.Parse("00000000-0000-0000-0000-00000000ca11");
 
+    private readonly List<QualificationRequirement> _qualificationRequirements = [];
+
     private ShiftType(Guid id, string name, ShiftKind kind, TimeOnly? start, TimeOnly? end, int? requiredStaff)
     {
         Id = id;
@@ -55,6 +57,12 @@ public sealed class ShiftType
     public int? RequiredStaff { get; private set; }
 
     /// <summary>
+    /// Gets the minimum numbers of qualified persons needed on each day, at most one per qualification (CR-1);
+    /// always empty for the on-call duty (CR-5).
+    /// </summary>
+    public IReadOnlyCollection<QualificationRequirement> QualificationRequirements => _qualificationRequirements.AsReadOnly();
+
+    /// <summary>
     /// Gets a value indicating whether this is the all-day on-call duty.
     /// </summary>
     public bool IsOnCall => Kind == ShiftKind.OnCall;
@@ -77,16 +85,37 @@ public sealed class ShiftType
     /// <param name="start">The start time.</param>
     /// <param name="end">The end time; an end not after the start means the shift crosses midnight.</param>
     /// <param name="requiredStaff">The number of persons needed per day; at least one.</param>
-    /// <returns>The new shift type, or the first validation error (A-7).</returns>
-    public static Result<ShiftType> CreateWork(string? name, TimeOnly? start, TimeOnly? end, int? requiredStaff)
+    /// <returns>The new shift type without qualification requirements, or the first validation error (A-7).</returns>
+    public static Result<ShiftType> CreateWork(string? name, TimeOnly? start, TimeOnly? end, int? requiredStaff) =>
+        CreateWork(name, start, end, requiredStaff, []);
+
+    /// <summary>
+    /// Creates a new work shift type with qualification requirements and a new identifier.
+    /// </summary>
+    /// <param name="name">The name; leading and trailing white space is removed.</param>
+    /// <param name="start">The start time.</param>
+    /// <param name="end">The end time; an end not after the start means the shift crosses midnight.</param>
+    /// <param name="requiredStaff">The number of persons needed per day; at least one.</param>
+    /// <param name="qualificationRequirements">The qualification requirements; at most one per qualification.</param>
+    /// <returns>The new shift type, or the first validation error (A-7, CR-1, CR-2).</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="qualificationRequirements"/> or one of its elements is <see langword="null"/>.</exception>
+    public static Result<ShiftType> CreateWork(
+        string? name,
+        TimeOnly? start,
+        TimeOnly? end,
+        int? requiredStaff,
+        IEnumerable<QualificationRequirement> qualificationRequirements)
     {
-        var error = Validate(name, start, end, requiredStaff);
+        var requirements = ToCheckedList(qualificationRequirements);
+        var error = Validate(name, start, end, requiredStaff) ?? ValidateRequirements(requirements, requiredStaff!.Value);
         if (error is not null)
         {
             return Result.Failure<ShiftType>(error);
         }
 
-        return Result.Success(new ShiftType(Guid.CreateVersion7(), name!.Trim(), ShiftKind.Work, start, end, requiredStaff));
+        var shiftType = new ShiftType(Guid.CreateVersion7(), name!.Trim(), ShiftKind.Work, start, end, requiredStaff);
+        shiftType._qualificationRequirements.AddRange(requirements);
+        return Result.Success(shiftType);
     }
 
     /// <summary>
@@ -102,21 +131,42 @@ public sealed class ShiftType
     }
 
     /// <summary>
-    /// Changes name, times and required staff of a work shift type. Nothing is changed if a value is invalid.
+    /// Changes name, times and required staff of a work shift type and keeps its qualification requirements.
+    /// Nothing is changed if a value is invalid.
+    /// </summary>
+    /// <param name="name">The new name; leading and trailing white space is removed.</param>
+    /// <param name="start">The new start time.</param>
+    /// <param name="end">The new end time.</param>
+    /// <param name="requiredStaff">The new number of persons needed per day; not less than any kept requirement (CR-2).</param>
+    /// <returns>Success, <see cref="ShiftTypeErrors.OnCallNotEditable"/>, or the first validation error (A-7, CR-2).</returns>
+    public Result Update(string? name, TimeOnly? start, TimeOnly? end, int? requiredStaff) =>
+        Update(name, start, end, requiredStaff, _qualificationRequirements.ToList());
+
+    /// <summary>
+    /// Changes name, times, required staff and qualification requirements of a work shift type.
+    /// Nothing is changed if a value is invalid.
     /// </summary>
     /// <param name="name">The new name; leading and trailing white space is removed.</param>
     /// <param name="start">The new start time.</param>
     /// <param name="end">The new end time.</param>
     /// <param name="requiredStaff">The new number of persons needed per day.</param>
-    /// <returns>Success, <see cref="ShiftTypeErrors.OnCallNotEditable"/>, or the first validation error (A-7).</returns>
-    public Result Update(string? name, TimeOnly? start, TimeOnly? end, int? requiredStaff)
+    /// <param name="qualificationRequirements">The new qualification requirements; they replace the current ones.</param>
+    /// <returns>Success, <see cref="ShiftTypeErrors.OnCallNotEditable"/>, or the first validation error (A-7, CR-1, CR-2).</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="qualificationRequirements"/> or one of its elements is <see langword="null"/>.</exception>
+    public Result Update(
+        string? name,
+        TimeOnly? start,
+        TimeOnly? end,
+        int? requiredStaff,
+        IEnumerable<QualificationRequirement> qualificationRequirements)
     {
+        var requirements = ToCheckedList(qualificationRequirements);
         if (IsOnCall)
         {
             return Result.Failure(ShiftTypeErrors.OnCallNotEditable);
         }
 
-        var error = Validate(name, start, end, requiredStaff);
+        var error = Validate(name, start, end, requiredStaff) ?? ValidateRequirements(requirements, requiredStaff!.Value);
         if (error is not null)
         {
             return Result.Failure(error);
@@ -126,6 +176,7 @@ public sealed class ShiftType
         Start = start;
         End = end;
         RequiredStaff = requiredStaff;
+        ReplaceRequirements(requirements);
         return Result.Success();
     }
 
@@ -179,5 +230,41 @@ public sealed class ShiftType
         }
 
         return requiredStaff is null or < 1 ? ShiftTypeErrors.RequiredStaffInvalid : null;
+    }
+
+    private static DomainError? ValidateRequirements(List<QualificationRequirement> requirements, int requiredStaff)
+    {
+        if (requirements.Exists(requirement => requirement.MinimumCount < 1))
+        {
+            return ShiftTypeErrors.RequirementMinimumCountInvalid;
+        }
+
+        if (requirements.Exists(requirement => requirement.MinimumCount > requiredStaff))
+        {
+            return ShiftTypeErrors.RequirementExceedsRequiredStaff;
+        }
+
+        var distinctQualifications = requirements.Select(requirement => requirement.QualificationId).Distinct().Count();
+        return distinctQualifications < requirements.Count ? ShiftTypeErrors.RequirementDuplicate : null;
+    }
+
+    private static List<QualificationRequirement> ToCheckedList(IEnumerable<QualificationRequirement> qualificationRequirements)
+    {
+        ArgumentNullException.ThrowIfNull(qualificationRequirements);
+        var requirements = qualificationRequirements.ToList();
+        if (requirements.Contains(null!))
+        {
+            throw new ArgumentNullException(nameof(qualificationRequirements), "A qualification requirement is null.");
+        }
+
+        return requirements;
+    }
+
+    private void ReplaceRequirements(List<QualificationRequirement> requirements)
+    {
+        // Unchanged requirements are kept as they are, so persistence only sees the actual difference.
+        _qualificationRequirements.RemoveAll(existing => !requirements.Contains(existing));
+        var added = requirements.Where(requirement => !_qualificationRequirements.Contains(requirement)).ToList();
+        _qualificationRequirements.AddRange(added);
     }
 }

@@ -37,6 +37,9 @@ internal sealed class ShiftTypeConfiguration : IEntityTypeConfiguration<ShiftTyp
         builder.Property(shiftType => shiftType.End);
         builder.Property(shiftType => shiftType.RequiredStaff);
 
+        // Not persisted yet; the mapping to its own table follows with T-16-3 (R-15).
+        builder.Ignore(shiftType => shiftType.QualificationRequirements);
+
         builder.HasData(new
         {
             Id = ShiftType.OnCallId,
