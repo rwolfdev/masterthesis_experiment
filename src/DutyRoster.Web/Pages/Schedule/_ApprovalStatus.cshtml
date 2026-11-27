@@ -8,19 +8,40 @@
     else
     {
         <span class="badge badge-neutral">Nicht freigegeben</span>
-        @if (Model.HasViolations)
-        {
-            @* The plan stays editable; it can be approved once the violations are resolved (US-15 AK 2, AK 4). *@
-            <button class="btn btn-primary btn-sm" type="button" disabled>Freigeben</button>
-            <span class="text-sm text-error">
-                Freigabe nicht möglich: Der Plan enthält Regelverstöße oder Rufdienstlücken (siehe Übersicht).
-            </span>
-        }
-        else
+        @if (Model.CanApprove)
         {
             <form method="post" asp-page-handler="Approve" asp-route-year="@Model.Week.Year" asp-route-week="@Model.Week.Number">
                 <button class="btn btn-primary btn-sm" type="submit">Freigeben</button>
             </form>
         }
+        else
+        {
+            @* The plan stays editable; it can be approved once the reasons are resolved (US-15 AK 2, AK 4, US-18 AK 1). *@
+            <button class="btn btn-primary btn-sm" type="button" disabled>Freigeben</button>
+            @if (Model.HasViolations)
+            {
+                <span class="text-sm text-error">
+                    Freigabe nicht möglich: Der Plan enthält Regelverstöße oder Rufdienstlücken (siehe Übersicht).
+                </span>
+            }
+            @if (Model.HasBlockingQualificationShortfalls)
+            {
+                <span class="text-sm text-error" data-approval-reason="qualification">
+                    Freigabe nicht möglich: Es fehlen Qualifikationen (@string.Join(", ", Model.MissingQualificationNames)).
+                </span>
+            }
+        }
     }
 </div>
+@* Applies to this week only and only to missing qualifications, not to violations or on-call gaps (CR-7). *@
+<form class="mt-2 flex flex-wrap items-center gap-2" method="post" asp-page-handler="AllowQualificationShortfall"
+      asp-route-year="@Model.Week.Year" asp-route-week="@Model.Week.Number" data-qualification-setting>
+    <label class="label text-sm">
+        @* Alpine only submits on change; the button keeps the form usable without JavaScript. *@
+        <input class="checkbox checkbox-sm" type="checkbox" name="allowed" value="true"
+               checked="@Model.AllowsQualificationShortfall" x-data x-on:change="$el.form.requestSubmit()" />
+        Unterbesetzung einer Qualifikation erlauben
+    </label>
+    <input type="hidden" name="allowed" value="false" />
+    <button class="btn btn-ghost btn-xs" type="submit">Übernehmen</button>
+</form>

@@ -10,8 +10,8 @@ namespace DutyRoster.Web.Pages.Schedule;
 
 /// <summary>
 /// The week view: shows one ISO week with its rule violations, understaffing and approval status, navigates
-/// between weeks, assigns or removes work shifts and the on-call duty, and approves the plan (US-5 to US-8,
-/// US-14, US-15).
+/// between weeks, assigns or removes work shifts and the on-call duty, approves the plan and sets whether missing
+/// qualifications are allowed (US-5 to US-8, US-14, US-15, US-17, US-18).
 /// </summary>
 /// <param name="service">The week schedule use cases.</param>
 /// <param name="approval">The approval use case.</param>
@@ -128,6 +128,27 @@ public sealed class WeekModel(WeekScheduleService service, ApprovalService appro
             ? await approval.ApproveAsync(requested.Value, cancellationToken)
             : requested;
         return RedirectAfter(result, year, week);
+    }
+
+    /// <summary>
+    /// Sets or clears the setting "allow missing qualifications" of the shown week and shows the week again
+    /// (US-18 AK 5). Clearing it can revoke the approval (CR-8).
+    /// </summary>
+    /// <param name="year">The ISO year of the shown week.</param>
+    /// <param name="week">The week number of the shown week.</param>
+    /// <param name="allowed">Whether missing qualifications are allowed.</param>
+    /// <param name="cancellationToken">A token that is canceled when the request is aborted.</param>
+    /// <returns>A redirect to the shown week.</returns>
+    public async Task<IActionResult> OnPostAllowQualificationShortfallAsync(
+        int year, int week, bool allowed, CancellationToken cancellationToken)
+    {
+        var requested = IsoWeek.Create(year, week);
+        if (requested.IsSuccess)
+        {
+            await service.SetQualificationShortfallAllowedAsync(requested.Value, allowed, cancellationToken);
+        }
+
+        return RedirectAfter(requested, year, week);
     }
 
     private RedirectToPageResult RedirectAfter(Result result, int year, int week)

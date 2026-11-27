@@ -55,6 +55,19 @@ public sealed record WeekScheduleDto(
     public bool HasBlockingQualificationShortfalls => HasQualificationShortfalls && !AllowsQualificationShortfall;
 
     /// <summary>
+    /// Gets the names of all qualifications missing somewhere in the week, each once and sorted by name, so that the
+    /// reason for a blocked approval can name them (US-18 AK 1).
+    /// </summary>
+    public IReadOnlyList<string> MissingQualificationNames =>
+        ShiftRows
+            .SelectMany(row => row.Cells)
+            .SelectMany(cell => cell.QualificationShortfalls)
+            .Select(shortfall => shortfall.QualificationName)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.InvariantCultureIgnoreCase)
+            .ToList();
+
+    /// <summary>
     /// Gets a value indicating whether the plan can be approved with its current check result (US-15, US-18).
     /// The approval use case decides again when it is called.
     /// </summary>

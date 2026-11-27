@@ -44,6 +44,8 @@ public static class ErrorTexts
         [AbsenceErrors.NotFound.Code] = "Die Abwesenheit wurde nicht gefunden.",
         [WeekPlanErrors.HasViolations.Code] =
             "Der Plan kann nicht freigegeben werden, weil er Regelverstöße oder Rufdienstlücken enthält.",
+        [WeekPlanErrors.HasQualificationShortfalls.Code] =
+            "Der Plan kann nicht freigegeben werden, weil Qualifikationen fehlen. Erlauben Sie dafür die Unterbesetzung einer Qualifikation für diese Woche.",
     };
 
     /// <summary>

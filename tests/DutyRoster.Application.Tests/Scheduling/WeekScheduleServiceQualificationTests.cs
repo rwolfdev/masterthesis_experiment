@@ -117,6 +117,18 @@ public sealed class WeekScheduleServiceQualificationTests
     }
 
     [Fact]
+    public async Task GetWeekAsync_QualificationsMissingOnSeveralDays_ListsEachNameOnceSortedByName()
+    {
+        SeedEarly(3, new QualificationRequirement(Emergency, 1), new QualificationRequirement(Doctor, 1));
+
+        var week = await _service.GetWeekAsync(Week48, Token);
+
+        Assert.Equal(["Arzt", "Notfall"], week.MissingQualificationNames);
+        Assert.True(week.HasBlockingQualificationShortfalls);
+        Assert.False(week.CanApprove);
+    }
+
+    [Fact]
     public async Task GetWeekAsync_RenamedQualification_ShowsNewName()
     {
         SeedEarly(1, new QualificationRequirement(Doctor, 1));
