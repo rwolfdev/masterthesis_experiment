@@ -8,6 +8,13 @@
         ▽ Unterbesetzt: @Model.Shortfall.Actual von @Model.Shortfall.Required
     </div>
 }
+@if (Model.MissingQualifications.Count > 0)
+{
+    @* One bundled warning like the understaffing, with name, actual and required number per qualification (CR-6). *@
+    <div class="badge badge-warning badge-sm mb-1 h-auto py-0.5 text-left" data-qualification-shortfall>
+        ▽ Qualifikation fehlt: @string.Join(", ", Model.MissingQualifications.Select(missing => $"{missing.QualificationName} {missing.Actual} von {missing.Required}"))
+    </div>
+}
 @foreach (var rule in Model.CellRules)
 {
     <div class="badge badge-error badge-sm mb-1" data-violation="@rule">⚠ @RuleTexts.For(rule)</div>

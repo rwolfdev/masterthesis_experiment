@@ -15,6 +15,9 @@ namespace DutyRoster.Web.Pages.Schedule;
 /// <param name="Employees">The employees that can be selected.</param>
 /// <param name="Violations">The violations of the shown week (US-8).</param>
 /// <param name="Shortfall">The understaffing of a work shift cell, or <see langword="null"/> (US-14).</param>
+/// <param name="QualificationShortfalls">
+/// The missing qualifications of a work shift cell, or <see langword="null"/> for none (US-17).
+/// </param>
 public sealed record CellModel(
     IsoWeek Week,
     DateOnly Date,
@@ -22,8 +25,19 @@ public sealed record CellModel(
     IReadOnlyList<AssignmentDto> Assignments,
     IReadOnlyList<EmployeeOptionDto> Employees,
     IReadOnlyList<ViolationDto> Violations,
-    ShortfallDto? Shortfall = null)
+    ShortfallDto? Shortfall = null,
+    IReadOnlyList<QualificationShortfallDto>? QualificationShortfalls = null)
 {
+    /// <summary>
+    /// Gets the missing qualifications of the cell; empty for none or for the on-call duty (CR-5).
+    /// </summary>
+    public IReadOnlyList<QualificationShortfallDto> MissingQualifications => QualificationShortfalls ?? [];
+
+    /// <summary>
+    /// Gets a value indicating whether the cell shows a warning: understaffing or a missing qualification (CR-6).
+    /// </summary>
+    public bool HasWarning => Shortfall is not null || MissingQualifications.Count > 0;
+
     /// <summary>
     /// Gets the page handler that adds an assignment to this cell.
     /// </summary>
