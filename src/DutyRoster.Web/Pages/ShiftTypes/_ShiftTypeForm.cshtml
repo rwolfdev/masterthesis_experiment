@@ -25,6 +25,40 @@
             <input class="input w-32" asp-for="RequiredStaff" type="number" min="1" step="1" />
             <span class="text-error" asp-validation-for="RequiredStaff"></span>
         </fieldset>
+        <fieldset class="fieldset">
+            <legend class="fieldset-legend">Erforderliche Qualifikationen</legend>
+            @if (Model.Requirements.Count == 0)
+            {
+                <p>
+                    Es sind noch keine Qualifikationen vorhanden.
+                    <a class="link" asp-page="/Qualifications/Create">Qualifikation anlegen</a>
+                </p>
+            }
+            else
+            {
+                <p class="text-sm text-base-content/70">
+                    Mindestanzahl qualifizierter Personen je Tag. Eine Person zählt für jede ihrer Qualifikationen.
+                </p>
+                @for (var index = 0; index < Model.Requirements.Count; index++)
+                {
+                    var requirement = Model.Requirements[index];
+                    <div class="flex flex-wrap items-center gap-3" data-requirement="@requirement.QualificationId">
+                        <input type="hidden" name="Requirements[@index].QualificationId" value="@requirement.QualificationId" />
+                        <label class="label w-48">
+                            <input class="checkbox" type="checkbox" name="Requirements[@index].IsRequired" value="true"
+                                   checked="@requirement.IsRequired" />
+                            @requirement.QualificationName
+                        </label>
+                        <label class="label">
+                            Mindestanzahl
+                            <input class="input w-24" type="number" min="1" step="1"
+                                   name="Requirements[@index].MinimumCount" value="@requirement.MinimumCount" />
+                        </label>
+                    </div>
+                }
+            }
+            <span class="text-error" asp-validation-for="Requirements"></span>
+        </fieldset>
         <div class="card-actions">
             <button class="btn btn-primary" type="submit">Speichern</button>
             <a class="btn btn-ghost" asp-page="Index">Abbrechen</a>

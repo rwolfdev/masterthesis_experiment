@@ -1,3 +1,4 @@
+using DutyRoster.Application.Qualifications;
 using DutyRoster.Application.ShiftTypes;
 using DutyRoster.Domain.ShiftTypes;
 using Microsoft.AspNetCore.Mvc;
@@ -5,13 +6,16 @@ using Microsoft.AspNetCore.Mvc;
 namespace DutyRoster.Web.Pages.ShiftTypes;
 
 /// <summary>
-/// Changes a work shift type. The on-call duty is not editable (AN-4); its edit page does not exist.
+/// Changes a work shift type including its qualification requirements. The on-call duty is not editable (AN-4);
+/// its edit page does not exist.
 /// </summary>
 /// <param name="service">The shift type use cases.</param>
-public sealed class EditModel(ShiftTypeService service) : ShiftTypeFormModel
+/// <param name="qualificationService">The qualification use cases, used to offer the catalog.</param>
+public sealed class EditModel(ShiftTypeService service, QualificationService qualificationService)
+    : ShiftTypeFormModel(qualificationService)
 {
     /// <summary>
-    /// Shows the form with the current values.
+    /// Shows the form with the current values; the stored requirements are preselected (US-16 AK 2).
     /// </summary>
     /// <param name="id">The id of the shift type.</param>
     /// <param name="cancellationToken">A token that is canceled when the request is aborted.</param>
@@ -28,11 +32,13 @@ public sealed class EditModel(ShiftTypeService service) : ShiftTypeFormModel
         Start = shiftType.Start;
         End = shiftType.End;
         RequiredStaff = shiftType.RequiredStaff;
+        await LoadRequirementsAsync(shiftType.QualificationRequirements, cancellationToken);
         return Page();
     }
 
     /// <summary>
     /// Saves the changes and returns to the list, or shows the form again with a German error message.
+    /// The posted requirements replace the stored ones.
     /// </summary>
     /// <param name="id">The id of the shift type.</param>
     /// <param name="cancellationToken">A token that is canceled when the request is aborted.</param>
@@ -40,7 +46,7 @@ public sealed class EditModel(ShiftTypeService service) : ShiftTypeFormModel
     public async Task<IActionResult> OnPostAsync(Guid id, CancellationToken cancellationToken)
     {
         DiscardBindingErrors();
-        var result = await service.UpdateAsync(id, Name, Start, End, RequiredStaff, cancellationToken);
+        var result = await service.UpdateAsync(id, Name, Start, End, RequiredStaff, SelectedRequirements(), cancellationToken);
         if (result.Error == ShiftTypeErrors.NotFound || result.Error == ShiftTypeErrors.OnCallNotEditable)
         {
             return NotFound();
@@ -48,7 +54,7 @@ public sealed class EditModel(ShiftTypeService service) : ShiftTypeFormModel
 
         if (result.IsFailure)
         {
-            return ShowError(result.Error!);
+            return await ShowErrorAsync(result.Error!, cancellationToken);
         }
 
         return RedirectToPage("Index");

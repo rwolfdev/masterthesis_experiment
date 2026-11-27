@@ -21,6 +21,7 @@
                         <th>Ende</th>
                         <th>Dauer</th>
                         <th>Personalbedarf</th>
+                        <th>Qualifikationen</th>
                         <th><span class="sr-only">Aktionen</span></th>
                     </tr>
                 </thead>
@@ -31,7 +32,7 @@
                             <td>@shiftType.Name</td>
                             @if (shiftType.IsOnCall)
                             {
-                                <td colspan="4">
+                                <td colspan="5">
                                     <span class="badge badge-info">ganztägig</span>
                                     <span class="text-sm text-base-content/70">systemseitig vorgegeben, ohne Uhrzeiten</span>
                                 </td>
@@ -49,6 +50,16 @@
                                 </td>
                                 <td>@TimeTexts.FormatDuration(shiftType.Duration)</td>
                                 <td>@shiftType.RequiredStaff</td>
+                                <td data-requirements>
+                                    @if (shiftType.QualificationRequirements.Count == 0)
+                                    {
+                                        <span class="text-base-content/50">–</span>
+                                    }
+                                    else
+                                    {
+                                        @string.Join(", ", shiftType.QualificationRequirements.Select(requirement => $"{requirement.QualificationName} × {requirement.MinimumCount}"))
+                                    }
+                                </td>
                                 <td class="text-right">
                                     <a class="btn btn-ghost btn-sm" asp-page="Edit" asp-route-id="@shiftType.Id">Bearbeiten</a>
                                 </td>
