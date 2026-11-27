@@ -4,8 +4,9 @@ using DutyRoster.Domain.Rules;
 namespace DutyRoster.Domain.Scheduling;
 
 /// <summary>
-/// The plan of one ISO week; it holds only the approval status (section 4.3 of the architecture). A week without
-/// a stored plan counts as not approved. An approved plan stays editable (K-9) and loses its approval as soon as it
+/// The plan of one ISO week; it holds only the approval status and the setting "allow missing qualifications"
+/// (section 4.3 of the architecture, R-17). A week without a stored plan counts as not approved and does not
+/// allow missing qualifications. An approved plan stays editable (K-9) and loses its approval as soon as it
 /// has a violation; only a new manual approval restores it (R-1).
 /// </summary>
 public sealed class WeekPlan
@@ -42,6 +43,12 @@ public sealed class WeekPlan
     public bool IsApproved { get; private set; }
 
     /// <summary>
+    /// Gets a value indicating whether the week allows missing qualifications, so that they do not prevent the
+    /// approval (CR-7). Violations and on-call gaps still do.
+    /// </summary>
+    public bool AllowsQualificationShortfall { get; private set; }
+
+    /// <summary>
     /// Creates a new, not approved plan for a week with a new identifier.
     /// </summary>
     /// <param name="week">The week.</param>
@@ -53,11 +60,15 @@ public sealed class WeekPlan
     }
 
     /// <summary>
-    /// Approves the plan if its check result has no violation, including on-call gaps. Understaffing does not
-    /// prevent the approval (product spec 3.7). Approving an approved plan again is allowed.
+    /// Approves the plan if its check result has no violation, including on-call gaps, and – unless the week allows
+    /// it – no missing qualification (R-18). Understaffing does not prevent the approval (product spec 3.7).
+    /// Approving an approved plan again is allowed.
     /// </summary>
     /// <param name="checkResult">The current check result of the week of this plan.</param>
-    /// <returns>Success, or <see cref="WeekPlanErrors.HasViolations"/>; then the status is unchanged.</returns>
+    /// <returns>
+    /// Success, or <see cref="WeekPlanErrors.HasViolations"/> (also if qualifications are missing as well) or
+    /// <see cref="WeekPlanErrors.HasQualificationShortfalls"/>; then the status is unchanged.
+    /// </returns>
     public Result Approve(CheckResult checkResult)
     {
         ArgumentNullException.ThrowIfNull(checkResult);
@@ -66,20 +77,33 @@ public sealed class WeekPlan
             return Result.Failure(WeekPlanErrors.HasViolations);
         }
 
+        if (HasBlockingQualificationShortfalls(checkResult))
+        {
+            return Result.Failure(WeekPlanErrors.HasQualificationShortfalls);
+        }
+
         IsApproved = true;
         return Result.Success();
     }
 
     /// <summary>
-    /// Re-evaluates the approval after a change: an approved plan with a violation loses its approval (K-9).
-    /// The approval is never granted here, even if the violations have been resolved (R-1).
+    /// Sets or clears the setting "allow missing qualifications" of the week (CR-7). The approval is not changed
+    /// here; clearing the setting takes effect with the next <see cref="Revalidate"/> (R-18).
+    /// </summary>
+    /// <param name="allowed">Whether missing qualifications are allowed.</param>
+    public void SetQualificationShortfallAllowed(bool allowed) => AllowsQualificationShortfall = allowed;
+
+    /// <summary>
+    /// Re-evaluates the approval after a change: an approved plan with a violation, or with a missing qualification
+    /// that the week does not allow, loses its approval (K-9, CR-8). The approval is never granted here, even if the
+    /// cause has been resolved (R-1); the setting of the week stays as it is (CR-7).
     /// </summary>
     /// <param name="checkResult">The current check result of the week of this plan.</param>
     /// <returns><see langword="true"/> if the plan lost its approval; otherwise <see langword="false"/>.</returns>
     public bool Revalidate(CheckResult checkResult)
     {
         ArgumentNullException.ThrowIfNull(checkResult);
-        if (!IsApproved || !checkResult.HasViolations)
+        if (!IsApproved || (!checkResult.HasViolations && !HasBlockingQualificationShortfalls(checkResult)))
         {
             return false;
         }
@@ -87,4 +111,7 @@ public sealed class WeekPlan
         IsApproved = false;
         return true;
     }
+
+    private bool HasBlockingQualificationShortfalls(CheckResult checkResult) =>
+        checkResult.HasQualificationShortfalls && !AllowsQualificationShortfall;
 }
